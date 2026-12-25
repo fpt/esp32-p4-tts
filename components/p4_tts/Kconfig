@@ -1,0 +1,29 @@
+menu "p4_tts"
+
+    config P4_TTS_SRAM_KB
+        int "Internal RAM for Leokani's matrix inputs (KB, 0: automatic)"
+        range 0 256
+        default 0
+        help
+            Automatic takes up to 128 KB, leaving at least 64 KB of the largest
+            free block. Set it where other code needs the internal RAM.
+
+    config P4_TTS_RING_SECONDS
+        int "Seconds of speech buffered in PSRAM"
+        range 2 60
+        default 10
+
+    config P4_TTS_INITIAL_SPEED
+        int "Expected speed before the first sentence (% of real time)"
+        range 20 200
+        default 110
+        help
+            Below 100, sentences are held back until they can play without
+            gaps. After the first one the measured speed is used.
+
+    config P4_TTS_TASK_PRIORITY
+        int "Priority of the synthesis task (core 1) and Leokani's worker (core 0)"
+        range 1 20
+        default 2
+
+endmenu

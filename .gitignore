@@ -1,0 +1,14 @@
+build*/
+sdkconfig
+sdkconfig.old
+managed_components/
+models/
+out/
+.venv/
+__pycache__/
+.DS_Store
+.claude/settings.local.json
+*.bin
+*.gguf
+*.safetensors
+*.wav

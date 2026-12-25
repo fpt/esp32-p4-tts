@@ -1,0 +1,50 @@
+/*
+ * On-device text to speech. start/read/state/cancel have the semantics of the
+ * Muse gadget SDK's muse_tts.h provider: they don't block, one request is
+ * active at a time, and read() never returns audio of a request that start()
+ * or cancel() replaced. Call them from one task.
+ */
+#pragma once
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "esp_err.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define P4_TTS_RATE 24000   /* read() returns 16-bit little-endian mono PCM at this rate */
+
+typedef enum {
+    P4_TTS_IDLE,      /* nothing started, or cancelled */
+    P4_TTS_RUNNING,   /* synthesizing: read what is ready */
+    P4_TTS_DONE,      /* all of it is ready: read the rest */
+    P4_TTS_FAILED,    /* what was read is all there is */
+} p4_tts_state_t;
+
+/* The last request's figures, final once its state is DONE. */
+typedef struct {
+    uint32_t audio_ms;      /* speech made */
+    uint32_t synth_ms;      /* spent in the voice model */
+    uint32_t text_ms;       /* spent turning text into phonemes */
+    uint32_t first_pcm_ms;  /* start() to the first samples made */
+    uint32_t first_read_ms; /* start() to the first samples read() returned */
+    uint32_t underruns;     /* times read() ran dry inside a sentence */
+} p4_tts_stats_t;
+
+/* Loads the voice and the text data from flash partitions and starts the synthesis task. */
+esp_err_t p4_tts_init(void);
+
+bool p4_tts_start(const char *text);
+size_t p4_tts_read(uint8_t *buf, size_t len);
+p4_tts_state_t p4_tts_state(void);
+void p4_tts_cancel(void);
+
+void p4_tts_stats(p4_tts_stats_t *out);
+
+#ifdef __cplusplus
+}
+#endif
