@@ -37,15 +37,15 @@ and [uv](https://docs.astral.sh/uv/). The example plays through the speaker of a
 ESP32-P4-WIFI6-Touch-LCD-4.3; for another board, replace its `components/speaker`.
 
 ```sh
-git clone https://github.com/fpt/esp32-p4-tts.git
-cd esp32-p4-tts/components/p4_tts/examples/hello_tts
-idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.english" build    # or sdkconfig.japanese
-uv run ../../tools/models.py flash --port PORT      # downloads the models of that language, once
+idf.py create-project-from-example "fpt/p4_tts^0.1.0:hello_tts"
+cd hello_tts
+idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.english" build     # or sdkconfig.japanese
+uv run managed_components/fpt__p4_tts/tools/models.py flash --port PORT      # downloads the models, once
 idf.py -p PORT flash monitor
 ```
 
-To use it in your own project, see the [component's README](components/p4_tts/README.md): installation, partitions,
-settings and API. It is not on the ESP Component Registry yet.
+In your own project: `idf.py add-dependency "fpt/p4_tts^0.1.0"`, then see the
+[component's README](components/p4_tts/README.md) for partitions, settings and API.
 
 ## Measured
 

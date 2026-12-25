@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (not released)
+## 0.1.0 (2026-12-25)
 
 - English (Leokani) and Japanese (chibi-yomi and chibi-tts), one per build, chosen in menuconfig
 - Whole texts, or texts that are still being written

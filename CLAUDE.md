@@ -1,9 +1,10 @@
 # esp32-p4-tts — Claude context
 
-The ESP-IDF component `p4_tts` (`components/p4_tts`, proposed as `fpt/p4_tts` for the ESP Component Registry): offline
+The ESP-IDF component `p4_tts` (`components/p4_tts`, `fpt/p4_tts` on the ESP Component Registry): offline
 English or Japanese TTS for the ESP32-P4. README.md introduces it, the component's README.md is its manual.
 
-**Status (2026-12-25): English and Japanese work, one per build, from whole texts or fragments; packaged, not published.**
+**Status (2026-12-25): English and Japanese work, one per build, from whole texts or fragments; 0.1.0 published.** A published
+version can't be changed: fixes need a new one.
 `docs/CONCEPT.md` is the user's design: follow it. Update this line and the Measurements table as steps land.
 
 ## Decisions
@@ -79,6 +80,7 @@ chibi's own app, `L2=256` for the other cache variant. Each has its own build di
   Partitions that already match are skipped.
 - Before a release: `make pack`, unpack `dist/*.tgz` outside the repository **into a folder named `p4_tts`** (ESP-IDF names
   the component after it), build `examples/hello_tts` there in both languages and look for the other engine in the map.
+  Then `compote component upload --namespace fpt --name p4_tts --dry-run` in `components/p4_tts`, and tag `v<version>`.
 - `sdkconfig.defaults` here and in `hello_tts` should agree, but for the console.
 - After adding a component dependency, run the first build alone: two at once clash fetching it.
 

@@ -32,22 +32,29 @@ All measured in a program that does nothing else, with the settings under [Speed
 
 ## Install
 
-Until it is on the ESP Component Registry, copy this folder to `components/p4_tts` in your project. **The folder's name must
-be `p4_tts`**, since ESP-IDF names the component after it. Or leave it where it is and refer to it in your
-`main/idf_component.yml`:
+In your project:
+
+```sh
+idf.py add-dependency "fpt/p4_tts^0.1.0"
+```
+
+The first build then puts the component in `managed_components/fpt__p4_tts`. Or start from the example:
+
+```sh
+idf.py create-project-from-example "fpt/p4_tts^0.1.0:hello_tts"
+```
+
+To work with a copy of your own, put it in `components/p4_tts` of your project, **in a folder of that name**, since ESP-IDF
+names the component after it. Or refer to it in `main/idf_component.yml`:
 
 ```yaml
 dependencies:
   fpt/p4_tts:
     version: "^0.1.0"
-    override_path: "/path/to/components/p4_tts"
+    override_path: "/path/to/p4_tts"
 ```
 
-Add `p4_tts` to `PRIV_REQUIRES` of the component that uses it.
-
-> **After publication** (not available yet): `idf.py add-dependency "fpt/p4_tts^0.1.0"` instead of the above, and
-> `compote project create-from-example "fpt/p4_tts^0.1.0:hello_tts"` for the example. The component is then in
-> `managed_components/fpt__p4_tts`.
+If `main` lists what it requires, add `p4_tts` to its `PRIV_REQUIRES`.
 
 ## Configure
 
@@ -98,7 +105,7 @@ doesn't have yet. It needs [uv](https://docs.astral.sh/uv/), or Python 3.11 with
 
 ```sh
 idf.py build
-uv run components/p4_tts/tools/models.py flash --build build --port PORT
+uv run managed_components/fpt__p4_tts/tools/models.py flash --build build --port PORT
 idf.py -p PORT flash monitor
 ```
 

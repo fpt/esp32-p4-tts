@@ -4,13 +4,16 @@ Speaks four texts through the speaker of a Waveshare ESP32-P4-WIFI6-Touch-LCD-4.
 flash): a greeting, one with numbers, one that arrives in fragments, and one that is interrupted by the next.
 
 ```sh
+idf.py create-project-from-example "fpt/p4_tts^0.1.0:hello_tts"
+cd hello_tts
 idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.english" build     # or sdkconfig.japanese
-uv run ../../tools/models.py flash --port PORT      # downloads the models, once
+uv run managed_components/fpt__p4_tts/tools/models.py flash --port PORT      # downloads the models, once
 idf.py -p PORT flash monitor
 ```
 
-`../../tools` is in the component this example came with. If you copy the example elsewhere, use the path of your
-component there and in `main/idf_component.yml`. To change the language later, delete `sdkconfig` and `build` first, or use
+Within the component's own folder or repository, leave out the first two lines: `models.py` is in `../../tools` there.
+
+To change the language later, delete `sdkconfig` and `build` first, or use
 `idf.py menuconfig`; then write the other models.
 
 The log tells for each text how long the speech is, how long it took, when it started, and how much silence there was
