@@ -38,9 +38,11 @@ jobs:
           $COMPOTE manifest lint components/p4_tts
           $COMPOTE component pack --project-dir components/p4_tts --name p4_tts --dest-dir "$PWD/dist"
       - name: The Registry would take it
+        # Even a dry run is refused for a version that is out, as the current one mostly is: try a copy with another
         run: |
-          $COMPOTE component upload --project-dir components/p4_tts --namespace fpt --name p4_tts \
-            --archive "$(ls "$PWD"/dist/p4_tts_*.tgz)" --dry-run
+          cp -R components/p4_tts "$RUNNER_TEMP/p4_tts"
+          sed -i 's/^version: .*/version: "0.0.0-ci"/' "$RUNNER_TEMP/p4_tts/idf_component.yml"
+          $COMPOTE component upload --project-dir "$RUNNER_TEMP/p4_tts" --namespace fpt --name p4_tts --dry-run
       - uses: actions/upload-artifact@v7
         with:
           name: package
