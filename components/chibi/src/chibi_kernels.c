@@ -30,6 +30,7 @@ const int16_t chibi_exp2_table[256] = {
 int32_t chibi_p4_dot_s16s8(const int16_t *x, const int8_t *w, int n);
 int32_t chibi_p4_dot_s16s16_256(const int16_t *a, const int16_t *b, int n);
 void chibi_p4_dot_rows_48(const int16_t *a, const int16_t *b, int count, int32_t *out);
+void chibi_p4_dot_rows_64(const int16_t *a, const int16_t *b, int count, int32_t *out);
 static bool s_simd = true;
 #endif
 
@@ -73,8 +74,8 @@ int32_t dot_s16s16_256(const int16_t *a, const int16_t *b, int n)
 void dot_rows_s16(const int16_t *a, const int16_t *b, int n, int count, int32_t *out)
 {
 #if CHIBI_P4
-    if (s_simd && n == 48 && count > 0) {
-        chibi_p4_dot_rows_48(a, b, count, out);
+    if (s_simd && (n == 48 || n == 64) && count > 0) {
+        (n == 48 ? chibi_p4_dot_rows_48 : chibi_p4_dot_rows_64)(a, b, count, out);
         return;
     }
 #endif
@@ -90,7 +91,7 @@ void dot_rows_s16(const int16_t *a, const int16_t *b, int n, int count, int32_t 
 
 int kernels_selftest(const chibi_port_t *port)
 {
-    enum { N = 1920, ROWS = N / 48 };
+    enum { N = 1920, ROWS = N / 64 };
     int16_t *a = port->alloc(N * sizeof *a, false), *b = port->alloc((N + 16) * sizeof *b, false);
     int8_t *w = port->alloc(N, false);
     int32_t *sums = port->alloc(2 * ROWS * sizeof *sums, false);
@@ -116,12 +117,13 @@ int kernels_selftest(const chibi_port_t *port)
             bad += narrow != dot_s16s8(a, w, n);
             bad += wide != dot_s16s16_256(a, b, n);
         }
-        for (int count = 1; count <= ROWS; count++) {
+        for (int count = 1; count <= 2 * ROWS; count++) {
+            int width = count % 2 ? 48 : 64, rows = (count + 1) / 2;
             kernels_set_simd(true);
-            dot_rows_s16(a, b, 48, count, sums);
+            dot_rows_s16(a, b, width, rows, sums);
             kernels_set_simd(false);
-            dot_rows_s16(a, b, 48, count, sums + ROWS);
-            bad += memcmp(sums, sums + ROWS, count * sizeof *sums) != 0;
+            dot_rows_s16(a, b, width, rows, sums + ROWS);
+            bad += memcmp(sums, sums + ROWS, rows * sizeof *sums) != 0;
         }
     }
     kernels_set_simd(true);

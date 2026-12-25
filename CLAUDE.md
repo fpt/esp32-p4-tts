@@ -3,9 +3,9 @@
 On-device English + Japanese TTS for the ESP32-P4, to be plugged into `../muse-gadget-sdk` as a
 `muse_tts.h` provider. README.md has the approach, model sizes, roadmap and licences.
 
-**Status (2026-12-25): English works (steps 1 and 2); the Japanese voice works from prepared phonemes (step 3).**
-Next is step 4, Japanese text (chibi-yomi). The user wants Japanese standalone first, then both engines side
-by side to decide the structure, and only then Muse. Update this line and the Measurements table as steps land.
+**Status (2026-12-25): English (steps 1 and 2) and Japanese from text (steps 3 and 4) work, as two apps.**
+Next is step 5: the user wants to examine both engines side by side to decide the structure, and only then
+move to Muse. Update this line and the Measurements table as steps land.
 
 ## Decisions
 
@@ -16,9 +16,9 @@ by side to decide the structure, and only then Muse. Update this line and the Me
   engine loads the 4.5M one (`missing tensor: a.dec0.fcg.w`).
 - **Models live in flash partitions for now**, written over USB serial. The user will add microSD:
   only `model_store.c` should have to change.
-- **Japanese: port `chibi-runtime`'s `crates/{core,tts,yomi}` to C** in `components/chibi`: `tts` is done,
-  `yomi` is next. Its SIMD is wasm-only, so on RISC-V it would run scalar code. Our own file format
-  (`tools/convert_chibi_tts.py`): int8 with a scale a row, made from the published float checkpoint.
+- **Japanese: `chibi-runtime`'s `crates/{core,tts,yomi}` ported to C** in `components/chibi`. Its SIMD is
+  wasm-only, so on RISC-V it would run scalar code. Our own file format (`tools/chibi_file.py`): int8 with a
+  scale a row, made from the published float checkpoints by `tools/convert_chibi_{tts,yomi}.py`.
 - **Two apps**: `main/` (English, `p4_tts`) and `japanese/` (chibi alone). They share `components/{console,
   speaker,model_store}`.
 - **ESP-IDF v6.0.3**, because the SDK supports nothing else. Don't build against 5.5.
@@ -59,7 +59,7 @@ Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3, always connected; flashing it needs no p
 variant (own build directory). ESP-IDF is in `~/esp/esp-idf-v6`; host tools run through `uv run`.
 
 - `make check` compares `components/chibi` with PyTorch's stages on the host (`tools/chibi_reference.py`
-  makes them). Run it after every change to the engine, and `test` on the board after one to a kernel.
+  makes them) and feeds the reader odd texts. Run it after every change to the engine, and `test` on the board after one to a kernel.
 - After changing `partitions.csv` or adding files that CMake looked for, delete the build directory.
 - `uv run tools/board.py <port> "<command>" ...` resets the board, runs console commands of
   `main/main.c` and exits 1 on failure. `leave <KB>` restarts with only that much internal RAM free,
@@ -97,6 +97,12 @@ the user's fork. `components/openai_tts` is the working example to copy: Kconfig
 - The 8-bit voice is faster than the 4-bit one on the P4.
 
 **Our chibi port** (`components/chibi/src`)
+- `chibi_nn` is shared by the voice and the reader. Scratch memory is in internal RAM only while a network runs.
+- `chibi_yomi_next()` reads a sentence (at most 96 characters at once, else cut at a comma), then gives it out in
+  pieces cut at pauses, of at least 16 symbols. The pieces decide the time to first audio.
+- Different from the reference on purpose: a ー with no vowel before it is no error, ヵ and ヶ are read, and words
+  with user-given accents aren't supported (the published dictionary has none). Korean letters aren't composed.
+- `chibi_yomi` in int8 differs from float in 1 of 124 test sentences, a 512-character one: `--allow 1`.
 - `chibi_tts_begin()` runs all the networks; `chibi_tts_step()` makes audio, 0.38 s of work for 4 s.
 - Rows go through a layer 8 at a time (`CHUNK`), on both cores. 16 is 6% faster but takes 74 KB more internal RAM.
 - Keys and values are in PSRAM, so attention goes over them in tiles shared by a chunk of queries.
@@ -157,6 +163,19 @@ Japanese: chibi-tts int8 (`japanese/`), same settings, 7 utterances of 1.1-7 s:
 
 It uses up to 240 KB of internal RAM if there is any and falls back to PSRAM. PSRAM: 4.9 MB for the voice and up to
 2.9 MB while speaking 7 s. Plain C instead of SIMD, before the last optimisations: 0.21-0.26×.
+
+Japanese from text: chibi-yomi and chibi-tts int8, same settings, the 6 texts of `bench` (10-54 characters, 30 s of
+speech). × real time includes reading. No gaps between the parts in `bench`, but
+「こんばんは。今日はどんな一日でしたか？」 starts after 0.6 s and then has a gap of 285 ms: the first part is too short to
+cover making the second. To fix in step 5: hold a short first part back, as Leokani's ring does.
+
+| L2 | Internal RAM free before / after init | × real time | Reading | First audio |
+|---|---|---:|---:|---:|
+| 256 KB | 439 / 360 KB | 1.55 | 18 ms a character | 0.9-2.2 s |
+| 128 KB | 570 / 490 KB | 1.44 | 19 ms a character | 1.0-2.4 s |
+| 128 KB | 62 / 36 KB | 1.45 (one text) | 20 ms a character | 1.3 s |
+
+The slots take 58% of the reading. PSRAM: 16.3 MB idle (both models and a 12 s ring), 17.9 MB at most in `bench`.
 
 English: "× real time" is the voice model alone. The text step normally adds 25-190 ms a sentence, but at
 96 KB it takes 0.3-1.9 s, probably because its buffers land in PSRAM.

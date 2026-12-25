@@ -34,18 +34,23 @@ models: port ## Download the models and write those the board doesn't have
 bench: port ## Measure the speed, silently
 	$(BOARD) bench
 
-say: port ## Speak TEXT (APP=ja: the number of an utterance)
+say: port ## Speak TEXT, in the language of the app on the board
 	$(BOARD) "say $(TEXT)"
 
 dump: port ## Save TEXT's speech in out/
 	$(BOARD) "dump $(TEXT)"
 
-test: port ## Check cancelling and replacing requests
+test: port ## Check cancelling and replacing requests (APP=ja: the SIMD kernels, and reading against the host)
 	$(BOARD) test
+ifeq ($(APP),ja)
+	uv run components/chibi/test/check_board.py $(PORT) models/chibi-yomi-q8.bin
+endif
 
 check: ## Compare the Japanese engine with PyTorch on this computer
 	uv run tools/chibi_reference.py
 	uv run components/chibi/test/check_tts.py models/chibi-tts-q8.bin models/reference/tts --min-snr 30
+	uv run components/chibi/test/check_yomi.py models/chibi-yomi-q8.bin models/reference/yomi --allow 1
+	uv run components/chibi/test/check_queue.py models/chibi-yomi-q8.bin
 
 clean: ## Remove the build directories
 	rm -rf build-*

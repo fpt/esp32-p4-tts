@@ -1,8 +1,8 @@
-"""Writes PyTorch's stages of chibi-tts to models/reference/tts, for components/chibi/test/check_tts.py.
+"""Writes PyTorch's stages of chibi-tts and chibi-yomi to models/reference/{tts,yomi}, for components/chibi/test.
 
     uv run tools/chibi_reference.py [--header japanese/main/utterances.h]
 
-Runs reference/tts/dump.py of a pinned chibi-runtime in its own environment (a PyTorch download the first time).
+Runs reference/*/dump.py of a pinned chibi-runtime in its own environments (a PyTorch download the first time).
 --header writes the utterances as C, for the Japanese app.
 """
 import argparse
@@ -18,6 +18,9 @@ REPOSITORY = "https://github.com/simulacra-inc/chibi-runtime"
 COMMIT = "5108208f8384fe90f5bcc4cec58a6d9a9b08fb5d"
 CLONE = models.MODELS / "chibi-runtime"
 DUMPS = models.MODELS / "reference" / "tts"
+YOMI = models.MODELS / "reference" / "yomi"
+SENTENCES = models.ROOT / "components/chibi/test/sentences.txt"
+EXTRAS = models.ROOT / "tools/chibi_yomi_extras.py"
 
 
 def run(*command, cwd):
@@ -26,15 +29,21 @@ def run(*command, cwd):
 
 def dump():
     models.chibi_tts()
-    if len(list(DUMPS.glob("*/meta.json"))) == 6:
-        return
+    models.chibi_yomi()
     if not (CLONE / ".git").exists():
         CLONE.mkdir(parents=True, exist_ok=True)
         run("git", "init", "-q", cwd=CLONE)
         run("git", "fetch", "-q", "--depth", "1", REPOSITORY, COMMIT, cwd=CLONE)
         run("git", "checkout", "-q", "FETCH_HEAD", cwd=CLONE)
-    DUMPS.mkdir(parents=True, exist_ok=True)
-    run("uv", "run", "python", "dump.py", models.MODELS / "chibi-tts-small", DUMPS, cwd=CLONE / "reference" / "tts")
+    if len(list(DUMPS.glob("*/meta.json"))) < 6:
+        DUMPS.mkdir(parents=True, exist_ok=True)
+        run("uv", "run", "python", "dump.py", models.MODELS / "chibi-tts-small", DUMPS, cwd=CLONE / "reference" / "tts")
+    done = YOMI / "extras.json"
+    if not done.exists() or done.stat().st_mtime < max(f.stat().st_mtime for f in (SENTENCES, EXTRAS)):
+        yomi = models.MODELS / "chibi-yomi"
+        run("uv", "run", "python", "dump.py", yomi, YOMI, SENTENCES, "--words", yomi / "words.tsv",
+            cwd=CLONE / "reference" / "yomi")
+        run("uv", "run", "python", EXTRAS, YOMI, cwd=CLONE / "reference" / "tts")
 
 
 def header():

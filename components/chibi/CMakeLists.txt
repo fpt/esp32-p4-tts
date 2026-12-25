@@ -1,4 +1,4 @@
-set(srcs "src/chibi_tts.c" "src/chibi_vocoder.c" "src/chibi_kernels.c" "port/chibi_port_esp.c")
+set(srcs "src/chibi_nn.c" "src/chibi_text.c" "src/chibi_tts.c" "src/chibi_yomi.c" "src/chibi_vocoder.c" "src/chibi_kernels.c" "port/chibi_port_esp.c")
 if(CONFIG_IDF_TARGET_ESP32P4)
     list(APPEND srcs "src/chibi_kernels_p4.S")
 endif()

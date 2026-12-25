@@ -104,3 +104,39 @@ chibi_p4_dot_rows_48:
     bnez    a2, 1b
     ret
     .size chibi_p4_dot_rows_48, .-chibi_p4_dot_rows_48
+
+/* void chibi_p4_dot_rows_64(const int16_t *a, const int16_t *b, int count, int32_t *out)
+ * Reads 32 bytes past the last row. */
+    .global chibi_p4_dot_rows_64
+    .type   chibi_p4_dot_rows_64, @function
+    .align  4
+chibi_p4_dot_rows_64:
+    esp.vld.128.ip q0, a0, 16
+    esp.vld.128.ip q1, a0, 16
+    esp.vld.128.ip q2, a0, 16
+    esp.vld.128.ip q3, a0, 16
+    mv      a4, a0                  /* the second half of `a` */
+    esp.vld.128.ip q6, a1, 16
+    esp.vld.128.ip q7, a1, 16
+1:
+    esp.zero.xacc
+    esp.vmulas.s16.xacc.ld.ip q6, a1, 16, q0, q6
+    esp.vmulas.s16.xacc.ld.ip q7, a1, 16, q1, q7
+    esp.vld.128.ip q4, a0, 16
+    esp.vmulas.s16.xacc.ld.ip q6, a1, 16, q2, q6
+    esp.vld.128.ip q5, a0, 16
+    esp.vmulas.s16.xacc.ld.ip q7, a1, 16, q3, q7
+    esp.vmulas.s16.xacc.ld.ip q6, a1, 16, q4, q6
+    esp.vld.128.ip q4, a0, 16
+    esp.vmulas.s16.xacc.ld.ip q7, a1, 16, q5, q7
+    esp.vld.128.ip q5, a0, 16
+    mv      a0, a4
+    esp.vmulas.s16.xacc.ld.ip q6, a1, 16, q4, q6
+    addi    a2, a2, -1
+    esp.vmulas.s16.xacc.ld.ip q7, a1, 16, q5, q7
+    esp.movx.r.xacc.l a5
+    sw      a5, 0(a3)
+    addi    a3, a3, 4
+    bnez    a2, 1b
+    ret
+    .size chibi_p4_dot_rows_64, .-chibi_p4_dot_rows_64
