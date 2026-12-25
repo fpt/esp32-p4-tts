@@ -565,20 +565,16 @@ int chibi_yomi_next(chibi_yomi_t *y, uint8_t ids[CHIBI_YOMI_MAX], uint8_t pitch[
     return n;
 }
 
-int chibi_yomi_ahead(const chibi_yomi_t *y, chibi_yomi_ahead_t *out, int max)
+/* Appends the utterances of unread text to out[count]. Nearly every comma becomes a pause there, and a character becomes
+ * 2.3 symbols (1.4 to 3.6). */
+static int guess(const uint32_t *text, int length, int at, chibi_yomi_ahead_t *out, int count, int max)
 {
-    int count = 0, at = y->at, start, end;
-    for (int first = y->given; count < max && first < y->symbols - 1;) {
-        int stop = piece_end(y, first);
-        out[count++] = (chibi_yomi_ahead_t){ 0, stop - first + 2 };
-        first = piece_after(y, stop);
-    }
-    /* In unread text nearly every comma becomes a pause, and a character becomes 2.3 symbols (1.4 to 3.6). */
-    while (count < max && y->source && text_sentence(y->source, y->source_length, &at, &start, &end)) {
+    int start, end;
+    while (count < max && text_sentence(text, length, &at, &start, &end)) {
         int characters = end - start < READ_MAX ? end - start : READ_MAX;
         for (int i = start; count < max && i < end; characters = 0) {
             int from = i;
-            while (i < end && !(is_comma(y->source[i]) && (i + 1 - from) * 9 / 4 >= PIECE_MIN &&
+            while (i < end && !(is_comma(text[i]) && (i + 1 - from) * 9 / 4 >= PIECE_MIN &&
                                 (end - i - 1) * 9 / 4 >= PIECE_REST)) {
                 i++;
             }
@@ -587,4 +583,47 @@ int chibi_yomi_ahead(const chibi_yomi_t *y, chibi_yomi_ahead_t *out, int max)
         }
     }
     return count;
+}
+
+int chibi_yomi_ahead(const chibi_yomi_t *y, chibi_yomi_ahead_t *out, int max)
+{
+    int count = 0;
+    for (int first = y->given; count < max && first < y->symbols - 1;) {
+        int stop = piece_end(y, first);
+        out[count++] = (chibi_yomi_ahead_t){ 0, stop - first + 2 };
+        first = piece_after(y, stop);
+    }
+    return y->source ? guess(y->source, y->source_length, y->at, out, count, max) : count;
+}
+
+#define WINDOW 1024             /* characters: enough for guesses, and more than are read together */
+
+int chibi_yomi_guess(const chibi_yomi_t *y, const char *text, chibi_yomi_ahead_t *out, int max)
+{
+    uint32_t *codes = *text ? y->port->alloc(WINDOW * sizeof *codes, false) : NULL;
+    size_t bytes;
+    int count = codes ? guess(codes, text_decode_some(text, codes, WINDOW, &bytes), 0, out, 0, max) : 0;
+    y->port->free(codes);
+    return count;
+}
+
+size_t chibi_yomi_complete(const chibi_yomi_t *y, const char *text, bool settled)
+{
+    uint32_t *codes = *text ? y->port->alloc(WINDOW * sizeof *codes, false) : NULL;
+    size_t bytes = 0;
+    if (codes) {
+        int n = text_decode_some(text, codes, WINDOW, &bytes);
+        int end = text_complete(codes, n, settled);
+        if (!end && n > READ_MAX) {     /* where read_next() cuts it */
+            for (end = READ_MAX; end > 0 && !is_comma(codes[end - 1]); end--) {
+            }
+            end = end ? end : READ_MAX;
+        }
+        bytes = 0;
+        if (end) {
+            text_decode_some(text, codes, end, &bytes);
+        }
+    }
+    y->port->free(codes);
+    return bytes;
 }

@@ -21,14 +21,46 @@ typedef enum { DRAIN, PLAY, RECORD } sink_t;
 static int16_t *s_record;       /* DUMP_SECONDS, in PSRAM, while dumping */
 static size_t s_recorded;       /* samples */
 
-/* Speaks the text to its end. DRAIN reads as fast as it comes. */
-static bool speak(const char *text, sink_t sink)
+#if CONFIG_APP_JAPANESE
+#define WRITER_RATE 120         /* bytes a second: 40 characters */
+#else
+#define WRITER_RATE 160
+#endif
+
+/* The part of `text` that a writer at `rate` bytes a second has written since the last call, in fragments of odd sizes
+ * that don't respect characters. True once all of it has been given. */
+static bool write_text(const char *text, int rate, int64_t since_us, size_t *given)
+{
+    size_t size = strlen(text), due = (size_t)((esp_timer_get_time() - since_us) * rate / 1000000);
+    while (*given < size && *given < due) {
+        char fragment[12];
+        size_t n = 1 + (*given * 7 + 3) % 11;
+        n = n < size - *given ? n : size - *given;
+        memcpy(fragment, text + *given, n);
+        fragment[n] = 0;
+        if (!p4_tts_append(fragment)) {
+            return false;
+        }
+        *given += n;
+    }
+    return *given == size;
+}
+
+/* Speaks the text to its end. DRAIN reads as fast as it comes. With a rate, the text comes in fragments. */
+static bool speak_at(const char *text, int rate, sink_t sink)
 {
     static int16_t block[240];
-    if (!p4_tts_start(text)) {
+    int64_t start = esp_timer_get_time();
+    size_t given = 0;
+    bool finished = !rate;
+    if (rate ? !p4_tts_open() : !p4_tts_start(text)) {
         return false;
     }
     for (;;) {
+        if (!finished && write_text(text, rate, start, &given)) {
+            p4_tts_finish();
+            finished = true;
+        }
         p4_tts_state_t state = p4_tts_state();      /* before reading: see p4_tts.h */
         size_t n = p4_tts_read((uint8_t *)block, sizeof block) / sizeof block[0];
         if (n == 0) {
@@ -45,25 +77,31 @@ static bool speak(const char *text, sink_t sink)
     }
 }
 
+static bool speak(const char *text, sink_t sink)
+{
+    return speak_at(text, 0, sink);
+}
+
 static void print_stats(const char *text, sink_t sink)
 {
     p4_tts_stats_t s;
     p4_tts_stats(&s);
-    printf("audio %5lu ms  %.2fx  voice %5lu ms  text %4lu ms  first pcm %4lu ms  held %4lu ms  first read %4lu ms  "
+    printf("audio %5lu ms  %.2fx  voice %5lu ms  text %4lu ms  first text %4lu  pcm %4lu  held %4lu  read %4lu ms  "
            "gaps %3lu ms | %.45s\n", s.audio_ms, (double)s.audio_ms / (s.synth_ms + s.text_ms + 1), s.synth_ms, s.text_ms,
-           s.first_pcm_ms, s.hold_ms, s.first_read_ms, s.gap_ms, text);
+           s.first_text_ms, s.first_pcm_ms, s.hold_ms, s.first_read_ms, s.gap_ms, text);
     if (sink == PLAY && s.underruns) {      /* DRAIN always outruns the engine */
         printf("%lu underruns\n", s.underruns);
     }
 }
 
-static bool bench(sink_t sink)
+/* With a rate, as if the texts were being written. */
+static bool bench(int rate, sink_t sink)
 {
     uint32_t audio = 0, synth = 0, text = 0, gaps = 0;
     printf("CPU %d MHz, L2 %d KB / %d B lines, PSRAM %d MHz\n", CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ,
            CONFIG_CACHE_L2_CACHE_SIZE / 1024, CONFIG_CACHE_L2_CACHE_LINE_SIZE, CONFIG_SPIRAM_SPEED);
     for (int i = 0; i < TEXT_COUNT; i++) {
-        if (!speak(TEXTS[i], sink)) {
+        if (!speak_at(TEXTS[i], rate, sink)) {
             return false;
         }
         print_stats(TEXTS[i], sink);
@@ -94,7 +132,7 @@ static bool dump(const char *text)
 }
 
 /* Replaced and cancelled requests must leave no audio behind, and the next one must be whole. */
-static bool test_requests(void)
+static bool test_replacing(void)
 {
     static uint8_t buf[960];
     const char *longer = LONG, *text = SHORT;
@@ -130,6 +168,58 @@ static bool test_requests(void)
     return true;
 }
 
+/* Texts in fragments must sound like the whole, and one that stops must not stop the next. */
+static bool test_streaming(void)
+{
+    p4_tts_stats_t whole, parts;
+    for (int i = 0; i < TEXT_COUNT; i += 3) {
+        bool ok = speak(TEXTS[i], DRAIN);
+        p4_tts_stats(&whole);
+        ok = ok && speak_at(TEXTS[i], 4000, DRAIN);
+        p4_tts_stats(&parts);
+        printf("in fragments: %lu of %lu ms\n", parts.audio_ms, whole.audio_ms);
+        if (!ok || parts.audio_ms != whole.audio_ms) {
+            return false;
+        }
+    }
+    /* Nothing comes after the first sentence: it is spoken, and the request stays open. */
+    speak(SHORT, DRAIN);
+    p4_tts_stats(&whole);
+    p4_tts_open();
+    p4_tts_append(SHORT);
+    int64_t t = esp_timer_get_time();
+    do {
+        vTaskDelay(10);
+        p4_tts_stats(&parts);
+    } while (parts.audio_ms < whole.audio_ms && esp_timer_get_time() - t < 5000000);
+    printf("before a pause: %lu of %lu ms, first text after %lu ms, state %d\n", parts.audio_ms, whole.audio_ms,
+           parts.first_text_ms, p4_tts_state());
+    if (parts.audio_ms != whole.audio_ms || p4_tts_state() != P4_TTS_RUNNING) {
+        return false;
+    }
+    /* Too much text is refused, and after a cancel all of it is. */
+    int taken = 0;
+    while (taken < 1000 && p4_tts_append(LONG)) {
+        taken++;
+    }
+    p4_tts_cancel();
+    printf("%d long texts taken before it was full\n", taken);
+    if (taken == 0 || taken == 1000 || p4_tts_append(SHORT) || p4_tts_state() != P4_TTS_IDLE) {
+        return false;
+    }
+    p4_tts_open();
+    p4_tts_finish();        /* nothing to say */
+    for (int i = 0; i < 100 && p4_tts_state() == P4_TTS_RUNNING; i++) {     /* the engine leaves the cancelled one first */
+        vTaskDelay(10);
+    }
+    return p4_tts_state() == P4_TTS_DONE && speak(SHORT, DRAIN);
+}
+
+static bool test_requests(void)
+{
+    return test_replacing() && test_streaming();
+}
+
 static bool run(char *line)
 {
     char *arg = strchr(line, ' ');
@@ -143,8 +233,13 @@ static bool run(char *line)
         print_stats(arg, PLAY);
         return ok;
     }
+    if (strcmp(line, "stream") == 0) {
+        bool ok = speak_at(arg, WRITER_RATE, PLAY);
+        print_stats(arg, PLAY);
+        return ok;
+    }
     if (strcmp(line, "bench") == 0) {
-        return bench(strcmp(arg, "play") == 0 ? PLAY : DRAIN);
+        return bench(strstr(arg, "stream") ? WRITER_RATE : 0, strstr(arg, "play") ? PLAY : DRAIN);
     }
     if (strcmp(line, "dump") == 0) {
         return dump(arg);
@@ -165,7 +260,7 @@ static bool run(char *line)
     if (strcmp(line, "test") == 0) {
         return test_requests();
     }
-    printf("say <text> | bench [play] | dump <text> | volume <0-100> | leave <KB> | mem | test\n");
+    printf("say <text> | stream <text> | bench [stream] [play] | dump <text> | volume <0-100> | leave <KB> | mem | test\n");
     return false;
 }
 

@@ -43,6 +43,13 @@ typedef struct {
     int symbols;                /* of the utterance: exact if the sentence has been read, else a guess */
 } chibi_yomi_ahead_t;
 int chibi_yomi_ahead(const chibi_yomi_t *y, chibi_yomi_ahead_t *out, int max);
+/* The same for a text that hasn't been given to chibi_yomi_start() */
+int chibi_yomi_guess(const chibi_yomi_t *y, const char *text, chibi_yomi_ahead_t *out, int max);
+
+/* For a text that is still being written: the bytes up to the end of its first sentence, or 0 if it isn't complete yet.
+ * That is known once something follows the mark at its end; with `settled` the mark is enough. A very long sentence is
+ * cut at a comma. Started with one after the other, they are read like the whole. */
+size_t chibi_yomi_complete(const chibi_yomi_t *y, const char *text, bool settled);
 
 const chibi_yomi_profile_t *chibi_yomi_profile(const chibi_yomi_t *y);
 

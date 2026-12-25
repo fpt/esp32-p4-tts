@@ -41,10 +41,8 @@ static float vocoder_us(float audio_us)
     return audio_us * 0.095f;
 }
 
-static int expect(speech_unit_t next[AHEAD_MAX])
+static int units(const chibi_yomi_ahead_t *ahead, int n, speech_unit_t *next)
 {
-    chibi_yomi_ahead_t ahead[AHEAD_MAX];
-    int n = chibi_yomi_ahead(s_reader, ahead, AHEAD_MAX);
     for (int i = 0; i < n; i++) {
         float audio_us = EDGES_US + SYMBOL_US * ahead[i].symbols;
         float read_us = ahead[i].characters ? SENTENCE_US + READ_US * ahead[i].characters : 0;
@@ -55,6 +53,17 @@ static int expect(speech_unit_t next[AHEAD_MAX])
         };
     }
     return n;
+}
+
+static int expect(const char *text, speech_unit_t *next, int max)
+{
+    chibi_yomi_ahead_t ahead[AHEAD_MAX];
+    return units(ahead, chibi_yomi_guess(s_reader, text, ahead, max < AHEAD_MAX ? max : AHEAD_MAX), next);
+}
+
+static size_t complete(const char *text, bool first, bool settled)
+{
+    return chibi_yomi_complete(s_reader, text, settled);
 }
 
 /* The networks take seconds for a long utterance: they ask this between layers. */
@@ -118,7 +127,8 @@ static bool speak_utterance(const uint8_t *ids, const uint8_t *pitch, int n, esp
     float audio_us = frames * (CHIBI_TTS_HOP * 1e6f / CHIBI_TTS_RATE);
     s_load += 0.3f * (synth_us / networks_us(audio_us) - s_load);
     speech_unit_t next[AHEAD_MAX];
-    int expected = expect(next);
+    chibi_yomi_ahead_t ahead[AHEAD_MAX];
+    int expected = units(ahead, chibi_yomi_ahead(s_reader, ahead, AHEAD_MAX), next);
     if (!s_sink->begin((uint32_t)frames * CHIBI_TTS_HOP, (uint32_t)(s_load * vocoder_us(audio_us)), next, expected)) {
         return false;
     }
@@ -152,4 +162,6 @@ static esp_err_t speak(const char *text, const engine_sink_t *sink)
     return err;
 }
 
-const p4_tts_engine_t p4_tts_japanese = { .name = "Japanese", .init = init, .speak = speak };
+const p4_tts_engine_t p4_tts_japanese = {
+    .name = "Japanese", .init = init, .complete = complete, .speak = speak, .expect = expect,
+};

@@ -4,11 +4,11 @@
 
 /* ---- Characters ---- */
 
-int text_decode(const char *utf8, uint32_t *out, int max)
+int text_decode_some(const char *utf8, uint32_t *out, int max, size_t *bytes)
 {
     const uint8_t *p = (const uint8_t *)utf8;
     int n = 0;
-    while (*p) {
+    while (*p && n < max) {
         int more = *p < 0x80 ? 0 : *p >= 0xf0 && *p < 0xf8 ? 3 : *p >= 0xe0 ? 2 : *p >= 0xc0 ? 1 : -1;
         uint32_t c = more <= 0 ? *p : *p & (0x3f >> more);
         p++;
@@ -18,15 +18,19 @@ int text_decode(const char *utf8, uint32_t *out, int max)
         for (; more && (*p & 0xc0) == 0x80; more--) {
             c = c << 6 | (*p++ & 0x3f);
         }
-        if (more) {
-            continue;
+        if (!more) {
+            out[n++] = c;
         }
-        if (n == max) {
-            return -1;
-        }
-        out[n++] = c;
     }
+    *bytes = (const char *)p - utf8;
     return n;
+}
+
+int text_decode(const char *utf8, uint32_t *out, int max)
+{
+    size_t bytes;
+    int n = text_decode_some(utf8, out, max, &bytes);
+    return utf8[bytes] ? -1 : n;
 }
 
 static bool is_space(uint32_t c)
@@ -301,10 +305,11 @@ static bool any_digit(uint32_t c)
 }
 
 /* The end of the part that starts at `at`: after 。 and the like outside brackets, with the closing brackets and marks
- * right after it, or before a line break */
-static int part_end(const uint32_t *text, int n, int at)
+ * right after it, or before a line break. *marked: whether there was a mark */
+static int part_end(const uint32_t *text, int n, int at, bool *marked)
 {
     int depth = 0;
+    *marked = false;
     for (; at < n && !is_newline(text[at]); at++) {
         uint32_t c = text[at];
         if (any_of(c, OPENING)) {
@@ -314,6 +319,7 @@ static int part_end(const uint32_t *text, int n, int at)
         } else if (any_of(c, ENDS) && !depth &&
                    !(c == 0xff0e && at && at + 1 < n && any_digit(text[at - 1]) && any_digit(text[at + 1]))) {
             at++;
+            *marked = true;
             while (at < n && (any_of(text[at], CLOSING) || any_of(text[at], ENDS))) {
                 at++;
             }
@@ -323,15 +329,38 @@ static int part_end(const uint32_t *text, int n, int at)
     return at;
 }
 
+static bool has_words(const uint32_t *text, int at, int end)
+{
+    while (at < end && !is_word(text[at])) {
+        at++;
+    }
+    return at < end;
+}
+
+int text_complete(const uint32_t *text, int n, bool settled)
+{
+    for (int at = 0; at < n;) {
+        bool marked;
+        int stop = part_end(text, n, at, &marked);
+        bool words = has_words(text, at, stop);
+        if (stop == n) {
+            return words && marked && settled ? n : 0;
+        }
+        if (words) {
+            return stop;
+        }
+        at = stop > at ? stop : at + 1;         /* a line break */
+    }
+    return 0;
+}
+
 bool text_sentence(const uint32_t *text, int n, int *at, int *start, int *end)
 {
     bool found = false;
     while (*at < n) {
-        int stop = part_end(text, n, *at);
-        bool words = false;
-        for (int i = *at; i < stop; i++) {
-            words = words || is_word(text[i]);
-        }
+        bool marked;
+        int stop = part_end(text, n, *at, &marked);
+        bool words = has_words(text, *at, stop);
         if (words && found) {
             break;
         }

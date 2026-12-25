@@ -25,7 +25,7 @@ IDF_PY = export PATH=/opt/homebrew/bin:$$PATH && . $(IDF)/export.sh >/dev/null 2
 	-DSDKCONFIG_DEFAULTS="$(subst $(space),;,$(strip $(addprefix $(CURDIR)/,$(DEFAULTS))))"
 BOARD = uv run tools/board.py $(PORT)
 
-.PHONY: help build flash models bench say dump test check clean port
+.PHONY: help build flash models bench say stream dump test check clean port
 
 help: ## List the targets
 	@awk -F ':.*## ' '/^[a-z0-9]+:.*## / { printf "  %-8s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -47,6 +47,9 @@ bench: port ## Measure the speed, silently
 say: port ## Speak TEXT, in the language of the app on the board
 	$(BOARD) "say $(TEXT)"
 
+stream: port ## Speak TEXT as if it were being written
+	$(BOARD) "stream $(TEXT)"
+
 dump: port ## Save TEXT's speech in out/
 	$(BOARD) "dump $(TEXT)"
 
@@ -56,12 +59,22 @@ ifeq ($(APP),chibi)
 	uv run components/chibi/test/check_board.py $(PORT) models/chibi-yomi-q8.bin
 endif
 
-check: ## Compare the Japanese engine with PyTorch on this computer
+check: ## Compare the engines with their references on this computer, and test the scheduler
 	uv run tools/chibi_reference.py
+	@$(MAKE) --no-print-directory -j5 $(CHECKS)
+
+CHECKS := check-tts check-yomi check-queue check-schedule check-streaming
+.PHONY: $(CHECKS)
+check-tts:
 	uv run components/chibi/test/check_tts.py models/chibi-tts-q8.bin models/reference/tts --min-snr 30
+check-yomi:
 	uv run components/chibi/test/check_yomi.py models/chibi-yomi-q8.bin models/reference/yomi --allow 1
+check-queue:
 	uv run components/chibi/test/check_queue.py models/chibi-yomi-q8.bin
+check-schedule:
 	uv run components/p4_tts/test/check_schedule.py
+check-streaming:
+	uv run components/p4_tts/test/check_streaming.py
 
 clean: ## Remove the build directories
 	rm -rf build-*

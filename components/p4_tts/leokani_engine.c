@@ -4,6 +4,7 @@
 
 #include "engine/lk_p4.h"
 #include "engine/lk_q8.h"
+#include "english_text.h"
 #include "esp_check.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -132,4 +133,4 @@ static esp_err_t speak(const char *text, const engine_sink_t *sink)
     return request.err;
 }
 
-const p4_tts_engine_t p4_tts_english = { .name = "English", .init = init, .speak = speak };
+const p4_tts_engine_t p4_tts_english = { .name = "English", .init = init, .complete = english_complete, .speak = speak };

@@ -8,6 +8,22 @@ menu "p4_tts"
             Automatic takes up to 128 KB, leaving at least 64 KB of the largest
             free block. Set it where other code needs the internal RAM.
 
+    config P4_TTS_TEXT_KB
+        int "Text that may wait to be spoken (KB)"
+        range 1 256
+        default 16
+        help
+            Beyond this, p4_tts_append() refuses more until some is spoken. A
+            single longer text is taken when nothing else waits.
+
+    config P4_TTS_SETTLE_MS
+        int "Pause in the text after which a sentence is taken as complete (ms)"
+        range 50 5000
+        default 300
+        help
+            While text comes in fragments, "Yes." is only known to be a sentence
+            when something follows it, or after this pause.
+
     config P4_TTS_LONGEST_HOLD_MS
         int "Longest wait before playing speech that is ready (ms)"
         range 0 10000

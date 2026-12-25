@@ -3,6 +3,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 /* Layout ja-l1-1: chibi-tts's symbols in id order */
@@ -31,6 +32,8 @@ typedef struct {
 
 enum { BOUND_NONE, BOUND_PHRASE, BOUND_PAUSE };
 
+/* As much as `max` code points hold; *bytes: how much of the text that was */
+int text_decode_some(const char *utf8, uint32_t *out, int max, size_t *bytes);
 /* These return the length, or -1 if it is more than `max`. */
 int text_decode(const char *utf8, uint32_t *out, int max);
 int text_nfkc(const text_tables_t *t, const uint32_t *in, int n, uint32_t *out, int max);
@@ -39,6 +42,10 @@ int text_replace(const text_tables_t *t, const uint32_t *in, int n, uint32_t *ou
 
 /* The next sentence at or after *at: its start and end. False at the end of the text. */
 bool text_sentence(const uint32_t *text, int n, int *at, int *start, int *end);
+
+/* The end of the first sentence in a text that may go on, or 0 if it isn't complete yet. It is once something follows its
+ * mark, or, with `settled`, at the mark. */
+int text_complete(const uint32_t *text, int n, bool settled);
 
 int text_moras(const uint16_t *kana, int n, mora_t *out);
 

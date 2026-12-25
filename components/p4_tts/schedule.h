@@ -26,6 +26,8 @@ typedef struct {
 void schedule_reset(schedule_t *s, int64_t longest_hold_us);
 /* A unit has its first samples; it needs rest_us more, and `next` come after it. */
 void schedule_unit(schedule_t *s, int64_t now, uint32_t audio_us, uint32_t rest_us, const speech_unit_t *next, int n);
+/* Between units: more is known about `next`. Changes nothing once playback has started. */
+void schedule_again(schedule_t *s, int64_t now, const speech_unit_t *next, int n);
 /* Nothing more comes, or there is no room for more: play what is there. */
 void schedule_release(schedule_t *s, int64_t now);
 bool schedule_may_play(const schedule_t *s, int64_t now);

@@ -3,9 +3,9 @@
 On-device English + Japanese TTS for the ESP32-P4, to be plugged into `../muse-gadget-sdk` as a
 `muse_tts.h` provider. README.md has the approach, model sizes, roadmap and licences.
 
-**Status (2026-12-25): English and Japanese work, one per application, with a scheduler that avoids gaps (steps 1 to 5).**
-`docs/CONCEPT.md` is the user's design: follow it. Of it, text in fragments (step 6) is missing. Muse is step 7. Update
-this line and the Measurements table as steps land.
+**Status (2026-12-25): English and Japanese work, one per application, with a scheduler that avoids gaps, from
+whole texts or fragments (steps 1 to 6).** `docs/CONCEPT.md` is the user's design: follow it. Next is Muse (step 7).
+Update this line and the Measurements table as steps land.
 
 ## Decisions
 
@@ -28,6 +28,9 @@ this line and the Measurements table as steps land.
 - **Gaps:** `schedule.c` holds the first audio back until the rest will be in time, by what the engine expects to make
   (`chibi_yomi_ahead()` and the cost model in `chibi_engine.c`, which adapts to the load). At most 1.5 s
   (`CONFIG_P4_TTS_LONGEST_HOLD_MS`): a longer wait seemed worse than a gap between sentences.
+- **Streaming text:** `complete()` of an engine gives the first piece that can be spoken; `p4_tts.c` hands pieces to
+  `speak()` one at a time, also for whole texts. `english_text.c` copies the rule of `chunks()` in Leokani's `lk_text.c`:
+  compare them after updating Leokani. `check_streaming.py` proves that fragments give the same phonemes as the whole.
 - The ring is Leokani's `lk_stream`, for Japanese too: only that file of Leokani is linked then.
 - **ESP-IDF v6.0.3**, because the SDK supports nothing else. Don't build against 5.5.
 
@@ -63,11 +66,11 @@ Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3, always connected; flashing it needs no p
 
 ## Commands
 
-`make help` lists them. `make build|flash|models|bench|say|dump|test`; `APP=ja` for Japanese, `APP=chibi` for
+`make help` lists them. `make build|flash|models|bench|say|stream|dump|test`; `APP=ja` for Japanese, `APP=chibi` for
 chibi's own app, `L2=256` for the other cache variant. Each has its own build directory. ESP-IDF is in `~/esp/esp-idf-v6`; host tools run through `uv run`.
 
 - `make check` compares `components/chibi` with PyTorch's stages on the host (`tools/chibi_reference.py`
-  makes them), feeds the reader odd texts and plays the scheduler with a fake clock. Run it after every change to them,
+  makes them), feeds the reader odd texts and plays the scheduler with a fake clock, all at once. Run it after every change to them,
   and `make test APP=chibi` on the board after one to a kernel.
 - After changing `partitions.csv` or adding files that CMake looked for, delete the build directory.
 - `uv run tools/board.py <port> "<command>" ...` resets the board, runs console commands of
@@ -203,6 +206,9 @@ PSRAM: about 10.4 MB, including the 7.4 MB voice and a 10 s ring.
 
 「こんばんは。今日はどんな一日でしたか？」: held 0.31 s, starts at 0.94 s, no gap (before: 0.62 s and a gap of 0.29 s).
 「はい。」 or 「そうですね。」 before a long sentence with no comma: held 1.5 s, and still a gap of 0.6-0.7 s.
+
+Written at 40 characters a second (`bench stream`; Japanese, English 160 a second): the first sentence is complete after
+0.04-0.88 s and 0.09-0.50 s, first audio after 1.1-3.3 s and 0.5-1.2 s. Gaps as with whole texts, but 1.0 s for 「はい。」.
 
 **Both in one app** (commit `aa8594d`):
 

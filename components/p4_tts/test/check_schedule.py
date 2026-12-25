@@ -68,6 +68,16 @@ def main():
         guessed += play(lib, units, expected=guess)[1]
         at_once += play(lib, units, hold=0)[1]
     assert guessed < 0.1 * at_once
+    # Told of the next unit only after the first is made, but before it plays
+    s, next_one = Schedule(), (Unit * 1)(Unit(2_000_000, 0, 1_000_000))
+    guess = (Unit * 1)(Unit(1_200_000, 0, 1_000_000))
+    lib.schedule_reset(C.byref(s), C.c_int64(10**9))
+    lib.schedule_unit(C.byref(s), C.c_int64(0), 1_000_000, 100_000, guess, 1)
+    assert s.play_at == 300_000
+    lib.schedule_again(C.byref(s), C.c_int64(100_000), next_one, 1)
+    assert s.play_at == 1_100_000
+    lib.schedule_again(C.byref(s), C.c_int64(1_200_000), next_one, 1)
+    assert s.play_at == 1_100_000
     # A greeting of 1 s before a sentence that takes 1.3 s: it waits for the 0.3 s.
     assert play(lib, [Unit(600_000, 0, 1_000_000), Unit(1_300_000, 0, 3_000_000)]) == (900_000, 0)
     print("5000 texts played without a gap, starting as early as possible; with guesses off by a fifth, "

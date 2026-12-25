@@ -9,8 +9,7 @@ runtime, so that a Muse gadget speaks its replies locally.
 
 > **Status: English and Japanese both work on the board**, from text to speech, at 1.27× and 1.41× real time. An
 > application links one of them. All speeds here are measured on our board. Not in Muse yet.
-> [docs/CONCEPT.md](docs/CONCEPT.md) describes the intended design; text that arrives in fragments is the part
-> still missing.
+> [docs/CONCEPT.md](docs/CONCEPT.md) describes the intended design.
 
 ## Approach
 
@@ -21,6 +20,17 @@ into it:
 p4_tts_init(&p4_tts_japanese);      /* or &p4_tts_english */
 p4_tts_start("こんにちは。");
 ```
+
+Or, for a text that is still being written:
+
+```c
+p4_tts_open();
+p4_tts_append("こんば");            /* fragments of any size, as they come */
+p4_tts_append("んは。今日は");       /* 「こんばんは。」 is spoken from here on */
+p4_tts_finish();
+```
+
+Either way, `p4_tts_read()` returns the speech as it is made. In fragments, a text sounds exactly as it does whole.
 
 | | English | Japanese |
 |---|---|---|
@@ -36,6 +46,9 @@ text ─► engine: English   Leokani G2P ─► Leokani-tts ─┐
                                                           (PSRAM)                  24 kHz s16 mono
 ```
 
+A text is spoken sentence by sentence. The engine tells where the first complete one ends: after its mark, once more text
+follows or none has come for 0.3 s, but not at "Dr." or in the middle of "3.5".
+
 The scheduler decides when playback may start. An engine says how long each piece of speech is and what it expects
 to make next; if a short opening would end before the next piece is ready, playback waits just long enough, up to
 `CONFIG_P4_TTS_LONGEST_HOLD_MS` (1.5 s). The Japanese engine also reads English words, as katakana.
@@ -48,6 +61,7 @@ Needs ESP-IDF v6.0.3 in `~/esp/esp-idf-v6` and [uv](https://docs.astral.sh/uv/).
 make models     # download the models and write them to the board over USB: once, a few minutes
 make flash      # build and flash the development app
 make say TEXT="Good morning!"
+make stream TEXT="Good morning! How are you?"   # the same, as if it were being written
 make bench      # speed, silently
 make dump TEXT="Hello there."   # save the speech as out/dump-0.wav
 make test       # cancelling and replacing requests
@@ -100,7 +114,9 @@ in English and 0.9-2.4 s in Japanese:
 - chibi-tts attends over the whole utterance, so no audio comes out until its networks are done:
   0.5-0.7 s for a 1.1-1.5 s utterance, 2.2 s for 4 s, 4.7 s for 7 s. So a sentence is cut at its pauses, and
   later parts are made while the first one plays.
-- A word like 「はい。」 before a long sentence without a comma still leaves 0.6-0.7 s of silence after it, although
+- With text that is being written, the wait is longer by the time the first sentence takes to write: 0.2-0.9 s at 40
+  characters a second.
+- A word like 「はい。」 before a long sentence without a comma still leaves 0.6-1.0 s of silence after it, although
   playback starts 1.5 s late: the long part takes more time than both.
 
 ## Roadmap
@@ -112,7 +128,7 @@ in English and 0.9-2.4 s in Japanese:
 4. ~~**Japanese text**~~: chibi-yomi in C. In int8 it reads 123 of 124 test sentences exactly as the original does.
 5. ~~**One language per application**~~: engines chosen at `p4_tts_init()`, and a scheduler that avoids gaps. Both
    languages at once worked, as an experiment (commit `aa8594d`), but take too much PSRAM.
-6. **Streaming text**: accept a reply in fragments, as it is written.
+6. ~~**Streaming text**~~: `open` / `append` / `finish`, with the same speech as for the whole text.
 7. **Muse.** Register the runtime as the SDK's TTS provider in place of `openai_tts`, and test it
    alongside the display, Wi-Fi and wake word.
 
