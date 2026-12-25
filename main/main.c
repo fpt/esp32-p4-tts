@@ -284,7 +284,8 @@ static bool run(char *line)
         return dump(arg);
     }
     if (strcmp(line, "leave") == 0) {
-        console_leave(atoi(arg));
+        char *psram_mb = strchr(arg, ' ');
+        console_leave(atoi(arg), psram_mb ? atoi(psram_mb) : 0);
     }
     if (strcmp(line, "volume") == 0) {
         speaker_volume(atoi(arg));
@@ -299,7 +300,7 @@ static bool run(char *line)
     if (strcmp(line, "test") == 0) {
         return test_requests();
     }
-    printf("say <text> | stream <text> | bench [stream] [play] | dump <text> | volume <0-100> | leave <KB> | mem | test\n");
+    printf("say <text> | stream <text> | bench [stream] [play] | dump <text> | volume <0-100> | leave <KB> [<MB of PSRAM>] | mem | test\n");
     return false;
 }
 

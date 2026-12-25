@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 (2026-12-25)
+
+- Japanese: `p4_tts_init()` returns `ESP_ERR_NO_MEM` where the models fit the PSRAM but speaking wouldn't, as on chips with
+  16 MB. Before, it succeeded and every text failed
+- README: which chips are tested and which aren't, and the settings for chips before rev v3.0
+
 ## 0.1.1 (2026-12-25)
 
 - `p4_tts_deinit()` gives all memory back, and `p4_tts_init()` can follow. An `init` that fails leaves nothing behind either

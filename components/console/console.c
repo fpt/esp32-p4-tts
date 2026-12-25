@@ -6,6 +6,7 @@
 #include "driver/uart_vfs.h"
 #include "esp_attr.h"
 #include "esp_heap_caps.h"
+#include "esp_psram.h"
 #include "esp_rom_crc.h"
 #include "esp_system.h"
 #include "freertos/FreeRTOS.h"
@@ -17,7 +18,7 @@
 #define LEAVE_MAGIC 0x4c454156
 
 /* Survives esp_restart() */
-static RTC_NOINIT_ATTR struct { uint32_t magic, kb; } s_leave;
+static RTC_NOINIT_ATTR struct { uint32_t magic, kb, psram_mb; } s_leave;
 
 void console_init(void)
 {
@@ -26,16 +27,21 @@ void console_init(void)
     setvbuf(stdin, NULL, _IONBF, 0);
     if (s_leave.magic == LEAVE_MAGIC) {
         s_leave.magic = 0;
+        size_t size = esp_psram_get_size(), left = s_leave.psram_mb << 20;
+        if (left && left < size && !heap_caps_malloc(size - left, MALLOC_CAP_SPIRAM)) {
+            printf("this much PSRAM can't be taken\n");
+        }
         while (heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) > s_leave.kb * 1024 &&
                heap_caps_malloc(4096, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)) {
         }
     }
 }
 
-void console_leave(int kb)
+void console_leave(int kb, int psram_mb)
 {
     s_leave.magic = LEAVE_MAGIC;
     s_leave.kb = kb;
+    s_leave.psram_mb = psram_mb;
     esp_restart();
 }
 

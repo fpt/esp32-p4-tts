@@ -10,7 +10,8 @@ Japanese ([chibi-yomi](https://github.com/simulacra-inc/chibi-yomi) and
 
 | | English | Japanese |
 |---|---|---|
-| Chip | ESP32-P4, both cores. Tested on rev v3.2 only | the same |
+| Chip | ESP32-P4, both cores. [Tested on rev v3.2 only](#tested-hardware) | the same |
+| PSRAM of the chip | 16 or 32 MB | **32 MB**: 16 MB is not enough |
 | ESP-IDF | v6.0.3, the only version tested | the same |
 | Flash for models | `lk_text` 4,158,116 bytes and `lk_7m` 7,406,356 | `ch_tts` 4,869,584 bytes and `ch_yomi` 10,824,720 |
 | PSRAM held / at most | 10.2 / 10.5 million bytes | 16.2 / 18.3 million bytes |
@@ -30,18 +31,48 @@ With less internal RAM:
 
 All measured in a program that does nothing else, with the settings under [Speed](#speed).
 
+### Tested hardware
+
+ESP32-P4 chips differ in revision, clock and PSRAM. Everything here was measured on **one board**, a Waveshare
+ESP32-P4-WIFI6-Touch-LCD-4.3: rev v3.2, 400 MHz, 32 MB of PSRAM at 250 MHz, 32 MB of flash.
+
+| | English | Japanese |
+|---|---|---|
+| Rev v3.2, 400 MHz, 32 MB of PSRAM at 250 MHz | **tested**, 1.27× real time | **tested**, 1.41× |
+| The same with the PSRAM at 200 MHz | **tested**, 1.26× | **tested**, 1.38× |
+| 16 MB of PSRAM | works on the board above with the other 16 MB blocked, at the same speed; not tried on such a chip | **doesn't work**: `p4_tts_init()` returns `ESP_ERR_NO_MEM` |
+| Rev v3.0 and v3.1 | not tested; the same build as for v3.2 | the same |
+| Before rev v3.0 (v0.x, v1.x): 360 MHz, PSRAM at 200 MHz at most | **compiles, never run**. Estimate: 1.1× | **compiles, never run**. Estimate: 1.2× |
+| 16 MB of flash | not tested. The models fit, but the example's partition table and flash size need changing | not tested, and very tight |
+
+The estimates are the speed at 200 MHz less 10% for the slower CPU. So close to real time, little is left for a display or
+Wi-Fi.
+
+`idf.py -p PORT flash` prints the revision of your chip. ESP-IDF needs a separate build for those before v3.0, and one
+doesn't start on the other. For them, replace the lines for the revision, the CPU and the PSRAM's speed in
+`sdkconfig.defaults` with these, and delete `sdkconfig`:
+
+```
+CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y
+CONFIG_ESP32P4_REV_MIN_100=y            # v1.0 and later
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_360=y
+CONFIG_SPIRAM_SPEED_200M=y
+```
+
+If you try one of the untested ones, please [tell us](https://github.com/fpt/esp32-p4-tts/issues) how it went.
+
 ## Install
 
 In your project:
 
 ```sh
-idf.py add-dependency "fpt/p4_tts^0.1.1"
+idf.py add-dependency "fpt/p4_tts^0.1.2"
 ```
 
 The first build then puts the component in `managed_components/fpt__p4_tts`. Or start from the example:
 
 ```sh
-idf.py create-project-from-example "fpt/p4_tts^0.1.1:hello_tts"
+idf.py create-project-from-example "fpt/p4_tts^0.1.2:hello_tts"
 ```
 
 To work with a copy of your own, put it in `components/p4_tts` of your project, **in a folder of that name**, since ESP-IDF
@@ -50,7 +81,7 @@ names the component after it. Or refer to it in `main/idf_component.yml`:
 ```yaml
 dependencies:
   fpt/p4_tts:
-    version: "^0.1.1"
+    version: "^0.1.2"
     override_path: "/path/to/p4_tts"
 ```
 
@@ -80,11 +111,12 @@ ch_tts,   data, 0x42, , 0x500000
 ch_yomi,  data, 0x43, , 0xB00000
 ```
 
-Tested on 32 MB of flash. By size, English should also fit a 16 MB chip; this is untested.
+Tested on 32 MB of flash only: see [Tested hardware](#tested-hardware).
 
 ### Speed
 
-These matter; `examples/hello_tts/sdkconfig.defaults` has them all:
+These matter; `examples/hello_tts/sdkconfig.defaults` has them all. They are for chips from rev v3.0 on
+([older ones](#tested-hardware)):
 
 ```
 CONFIG_SPIRAM=y

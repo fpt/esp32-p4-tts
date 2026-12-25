@@ -3,7 +3,7 @@
 The ESP-IDF component `p4_tts` (`components/p4_tts`, `fpt/p4_tts` on the ESP Component Registry): offline
 English or Japanese TTS for the ESP32-P4. README.md introduces it, the component's README.md is its manual.
 
-**Status (2026-12-25): English and Japanese work, one per build, from whole texts or fragments; 0.1.1
+**Status (2026-12-25): English and Japanese work, one per build, from whole texts or fragments; 0.1.2
 published.** A published version can't be changed: fixes need a new one.
 `docs/CONCEPT.md` is the user's design: follow it. Update this line and the Measurements table as steps land.
 
@@ -63,6 +63,8 @@ Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3, always connected; flashing it needs no p
 - Read with esptool on 2026-12-25: rev **v3.2**, 400 MHz, 32 MB flash (GigaDevice). PSRAM is 32 MB
   and runs at 250 MHz.
 - Needs `CONFIG_ESP32P4_REV_MIN_300=y`; a rev v1 image doesn't boot.
+- Other P4s: before rev v3.0 a separate build, 360 MHz and PSRAM at 200 MHz at most; 16 MB of PSRAM. What is tested and what
+  isn't is in the component's README, *Tested hardware*: keep it true, and label estimates.
 - ES8311 plays, ES7210 records. Pins and codec setup: `examples/hello_tts/components/speaker/speaker.c`.
 
 ## Commands
@@ -75,8 +77,8 @@ chibi's own app, `L2=256` for the other cache variant. Each has its own build di
   and `make test APP=chibi` on the board after one to a kernel.
 - After changing `partitions.csv` or adding files that CMake looked for, delete the build directory.
 - `uv run tools/board.py <port> "<command>" ...` resets the board, runs console commands of
-  `main/main.c` and exits 1 on failure. `leave <KB>` restarts with only that much internal RAM free,
-  as in a larger application.
+  `main/main.c` and exits 1 on failure. `leave <KB> [<MB>]` restarts with only that much internal RAM free,
+  as in a larger application, and as if the chip had only so many MB of PSRAM.
 - One program at a time can use the port. The console runs at 921600 baud.
 - Don't change a pyserial port's timeout while data arrives: the CH34x driver drops bytes.
 - Models: `components/p4_tts/tools/models.py` pins revision and SHA-256, and must run from the package alone (`uv run`).
@@ -199,6 +201,14 @@ The same after packaging as one component. All of these include the text; the vo
 
 Written at 40 characters a second (`bench stream`; Japanese, English 160 a second): the first sentence is complete after
 0.04-0.88 s and 0.09-0.50 s, first audio after 1.1-3.3 s and 0.5-1.2 s. Gaps as with whole texts, but 1.0 s for 「はい。」.
+
+**As on other chips** (`make bench`, same board, 2026-12-25):
+
+| | English | Japanese |
+|---|---|---|
+| PSRAM at 200 MHz | 1.255× (250 MHz: 1.268×) | 1.382× (1.411×) |
+| 16 MB of PSRAM (`leave 1000 16`) | 1.268×, `test` passes, 6.0 MB still free | too little: the models leave 0.28 MB, a phrase takes 2.06. `init` checks it |
+| Before rev v3.0 (360 MHz, 200 MHz) | compiles; estimate 1.13× | compiles; estimate 1.24× |
 
 **Both in one app** (commit `aa8594d`):
 

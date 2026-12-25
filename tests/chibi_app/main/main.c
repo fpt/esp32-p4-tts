@@ -266,7 +266,7 @@ static bool run(char *line)
         return bad == 0;
     }
     if (strcmp(line, "leave") == 0) {
-        console_leave(number);
+        console_leave(number, 0);
     }
     if (strcmp(line, "volume") == 0) {
         speaker_volume(number);

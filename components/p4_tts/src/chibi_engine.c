@@ -11,6 +11,7 @@
 #include "sdkconfig.h"
 
 #define STEP_FRAMES 16          /* 170 ms a step */
+#define SPEAKING_BYTES (2u << 20)       /* PSRAM a long phrase takes while it is made: measured 2.06 million */
 
 static const char *TAG = "chibi";
 static model_blob_t s_reader_blob, s_voice_blob;
@@ -92,6 +93,11 @@ static esp_err_t init(void)
     ESP_RETURN_ON_FALSE(err == CHIBI_OK, ESP_FAIL, TAG, "voice: %d", err);
     s_pcm = heap_caps_malloc(STEP_FRAMES * CHIBI_TTS_HOP * sizeof *s_pcm, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     ESP_RETURN_ON_FALSE(s_pcm, ESP_ERR_NO_MEM, TAG, "out of memory");
+    /* The models alone fit a chip with 16 MB, but then no text could be spoken */
+    size_t left = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
+    ESP_RETURN_ON_FALSE(left >= SPEAKING_BYTES, ESP_ERR_NO_MEM, TAG,
+                        "too little PSRAM: %u KB left beside the models, speaking takes %u KB", (unsigned)(left / 1024),
+                        SPEAKING_BYTES / 1024);
     return ESP_OK;
 }
 
