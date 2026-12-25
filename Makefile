@@ -1,17 +1,21 @@
 # Development app for the runtime. `make help` lists the targets.
+#   APP=ja   the Japanese app in japanese/ (default en, the English one here); they replace each other on the board
 #   L2=256   the L2 cache size Leokani recommends (default 128, the SDK's); each has its own build directory
 
 IDF   ?= $(HOME)/esp/esp-idf-v6
 PORT  ?= $(firstword $(wildcard /dev/cu.wchusbserial*))
 L2    ?= 128
-BUILD := build-l2_$(L2)
+APP   ?= en
+BUILD := build-$(if $(filter ja,$(APP)),ja-)l2_$(L2)
+APP_DIR := $(if $(filter ja,$(APP)),japanese,.)
 TEXT  ?= Hello! This is speech made on the board.
 
 IDF_PY = export PATH=/opt/homebrew/bin:$$PATH && . $(IDF)/export.sh >/dev/null 2>&1 && \
-	idf.py -B $(BUILD) -DSDKCONFIG=$(BUILD)/sdkconfig -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.l2_$(L2)"
+	idf.py -C $(APP_DIR) -B $(BUILD) -DSDKCONFIG=$(CURDIR)/$(BUILD)/sdkconfig \
+	-DSDKCONFIG_DEFAULTS="$(CURDIR)/sdkconfig.defaults;$(CURDIR)/sdkconfig.l2_$(L2)"
 BOARD = uv run tools/board.py $(PORT)
 
-.PHONY: help build flash models bench say dump test clean port
+.PHONY: help build flash models bench say dump test check clean port
 
 help: ## List the targets
 	@awk -F ':.*## ' '/^[a-z0-9]+:.*## / { printf "  %-8s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -30,7 +34,7 @@ models: port ## Download the models and write those the board doesn't have
 bench: port ## Measure the speed, silently
 	$(BOARD) bench
 
-say: port ## Speak TEXT
+say: port ## Speak TEXT (APP=ja: the number of an utterance)
 	$(BOARD) "say $(TEXT)"
 
 dump: port ## Save TEXT's speech in out/
@@ -39,8 +43,12 @@ dump: port ## Save TEXT's speech in out/
 test: port ## Check cancelling and replacing requests
 	$(BOARD) test
 
+check: ## Compare the Japanese engine with PyTorch on this computer
+	uv run tools/chibi_reference.py
+	uv run components/chibi/test/check_tts.py models/chibi-tts-q8.bin models/reference/tts --min-snr 30
+
 clean: ## Remove the build directories
-	rm -rf build-l2_*
+	rm -rf build-*
 
 port:
 	@test -n "$(PORT)" || { echo "No board found: plug it in or pass PORT=/dev/cu.xxx" >&2; exit 1; }

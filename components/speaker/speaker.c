@@ -5,7 +5,6 @@
 #include "esp_check.h"
 #include "esp_codec_dev.h"
 #include "esp_codec_dev_defaults.h"
-#include "p4_tts.h"
 
 /* From the SDK's board_waveshare_p4_lcd43.c */
 #define I2C_SDA GPIO_NUM_7
@@ -37,7 +36,7 @@ esp_err_t speaker_init(int volume)
     chan_cfg.auto_clear = true;     /* silence, not the last samples, when nothing is written */
     ESP_RETURN_ON_ERROR(i2s_new_channel(&chan_cfg, &tx, NULL), TAG, "i2s channel");
     const i2s_std_config_t std_cfg = {
-        .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(P4_TTS_RATE),
+        .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(SPEAKER_RATE),
         .slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO),
         .gpio_cfg = { .mclk = I2S_MCLK, .bclk = I2S_BCLK, .ws = I2S_WS, .dout = I2S_DOUT, .din = I2S_GPIO_UNUSED },
     };
@@ -60,7 +59,7 @@ esp_err_t speaker_init(int volume)
     esp_codec_dev_cfg_t dev_cfg = { .dev_type = ESP_CODEC_DEV_TYPE_OUT, .codec_if = dac, .data_if = data };
     s_dev = esp_codec_dev_new(&dev_cfg);
     ESP_RETURN_ON_FALSE(s_dev, ESP_FAIL, TAG, "codec device");
-    esp_codec_dev_sample_info_t format = { .bits_per_sample = 16, .channel = 2, .sample_rate = P4_TTS_RATE };
+    esp_codec_dev_sample_info_t format = { .bits_per_sample = 16, .channel = 2, .sample_rate = SPEAKER_RATE };
     ESP_RETURN_ON_FALSE(esp_codec_dev_open(s_dev, &format) == ESP_CODEC_DEV_OK, ESP_FAIL, TAG, "codec open");
     speaker_volume(volume);
     return ESP_OK;

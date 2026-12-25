@@ -17,10 +17,18 @@ import urllib.request
 import zlib
 from pathlib import Path
 
+import convert_chibi_tts
+
 ROOT = Path(__file__).resolve().parent.parent
 MODELS = ROOT / "models"
 HUB = "https://huggingface.co/{repo}/resolve/{revision}/{path}"
 LEOKANI_7M = ("milliwattlabs/leokani-tts-7M", "2a4b50fca9c21d81b26df3d73a4b6d0dee0b8b9c")
+
+CHIBI_TTS = ("simulacra-inc/chibi-tts", "f1d97065f3bd87586e2af41aef24e9acc8569c95")
+CHIBI_TTS_FILES = {
+    "config.json": "e45b8c853a4b15a78cbabbbe1d7a8524c1f378fe33ead0d3528044b94651d52a",
+    "model.safetensors": "863f3fa6dce356eb328f31266a624e83976b74df57d5e5d703c78aba40eb9092",
+}
 
 # partition: (magic, (repository, revision), path, SHA-256)
 FILES = {
@@ -28,13 +36,13 @@ FILES = {
                 "de212fc8018c94dc253631b69c2f94d6862c5a1142bf7f4b127351c922de193c"),
     "lk_7m": (b"LKP1", LEOKANI_7M, "arduino/leokani-q8.bin",
               "7b6be8d6af96d33b2718d2c17bad0f5c1fe2fa36d50b5ff0e4ce2b10cd589413"),
+    "ch_tts": (b"CHTP", CHIBI_TTS, None, None),     # chibi_tts() makes it
 }
 
 
-def fetch(name):
-    """The model's bytes, downloaded unless models/ has them."""
-    _, (repo, revision), path, want = FILES[name]
-    file = MODELS / Path(path).name
+def download(source, path, want, file):
+    """The file's bytes, downloaded unless it is there already"""
+    repo, revision = source
     if file.exists() and hashlib.sha256(data := file.read_bytes()).hexdigest() == want:
         return data
     url = HUB.format(repo=repo, revision=revision, path=path)
@@ -43,9 +51,26 @@ def fetch(name):
         data = response.read()
     if (got := hashlib.sha256(data).hexdigest()) != want:
         sys.exit(f"{url}: SHA-256 is {got}, expected {want}")
-    MODELS.mkdir(exist_ok=True)
+    file.parent.mkdir(parents=True, exist_ok=True)
     file.write_bytes(data)
     return data
+
+
+def chibi_tts():
+    """The checkpoint, converted to int8 (convert_chibi_tts.py)"""
+    folder = MODELS / "chibi-tts-small"
+    for path, want in CHIBI_TTS_FILES.items():
+        download(CHIBI_TTS, path, want, folder / path)
+    data = convert_chibi_tts.convert(folder)
+    (MODELS / "chibi-tts-q8.bin").write_bytes(data)
+    return data
+
+
+def fetch(name):
+    if name == "ch_tts":
+        return chibi_tts()
+    _, source, path, want = FILES[name]
+    return download(source, path, want, MODELS / Path(path).name)
 
 
 def image(magic, data):

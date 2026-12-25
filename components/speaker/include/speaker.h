@@ -6,6 +6,8 @@
 
 #include "esp_err.h"
 
+#define SPEAKER_RATE 24000
+
 esp_err_t speaker_init(int volume);
 void speaker_volume(int percent);
 /* Mono samples; blocks until the DMA takes them. */

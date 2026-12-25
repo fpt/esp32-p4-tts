@@ -1,17 +1,10 @@
-/*
- * Development app: drives p4_tts from the serial console. Each command ends with a line starting "@ok" or
- * "@error", which tools/board.py waits for.
- */
+/* Development app: drives p4_tts from the serial console. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "driver/uart.h"
-#include "driver/uart_vfs.h"
-#include "esp_attr.h"
+#include "console.h"
 #include "esp_heap_caps.h"
-#include "esp_rom_crc.h"
-#include "esp_system.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -19,10 +12,8 @@
 #include "sdkconfig.h"
 #include "speaker.h"
 
-#define LINE_MAX_BYTES 2000
 #define DUMP_SECONDS 60
 #define VOLUME 50
-#define LEAVE_MAGIC 0x4c454156
 
 /* Leokani's own samples cover greetings, numbers, units and names; short ones show latency, long ones speed. */
 static const char *const BENCH[] = {
@@ -36,9 +27,6 @@ static const char *const BENCH[] = {
 };
 
 typedef enum { DRAIN, PLAY, RECORD } sink_t;
-
-/* Survives esp_restart(): the internal RAM to leave free before p4_tts starts, as in a bigger app */
-static RTC_NOINIT_ATTR struct { uint32_t magic, kb; } s_leave;
 
 static int16_t *s_record;       /* DUMP_SECONDS, in PSRAM, while dumping */
 static size_t s_recorded;       /* samples */
@@ -78,15 +66,6 @@ static void print_stats(const char *text, sink_t sink)
     }
 }
 
-static void print_memory(void)
-{
-    printf("internal: free %u, largest %u, least free %u | psram: free %u\n",
-           (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
-           (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
-           (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
-           (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
-}
-
 static bool bench(sink_t sink, size_t sentences)
 {
     uint32_t audio = 0, synth = 0;
@@ -103,11 +82,10 @@ static bool bench(sink_t sink, size_t sentences)
         synth += s.synth_ms;
     }
     printf("total: %lu ms of speech in %lu ms, %.3fx real time\n", audio, synth, (double)audio / synth);
-    print_memory();
+    console_print_memory();
     return true;
 }
 
-/* "@pcm <bytes> <CRC-32>", a newline, then the raw samples */
 static bool dump(const char *text)
 {
     s_recorded = 0;
@@ -115,10 +93,7 @@ static bool dump(const char *text)
     bool ok = s_record && speak(text, RECORD);
     if (ok) {
         print_stats(text, RECORD);
-        size_t bytes = s_recorded * sizeof *s_record;
-        printf("@pcm %u %08lx\n", (unsigned)bytes, esp_rom_crc32_le(0, (const uint8_t *)s_record, bytes));
-        fflush(stdout);
-        uart_write_bytes(CONFIG_ESP_CONSOLE_UART_NUM, s_record, bytes);
+        console_send_pcm(s_record, s_recorded);
     }
     free(s_record);
     return ok;
@@ -181,16 +156,14 @@ static bool run(char *line)
         return dump(arg);
     }
     if (strcmp(line, "leave") == 0) {
-        s_leave.magic = LEAVE_MAGIC;
-        s_leave.kb = atoi(arg);
-        esp_restart();      /* "@ready" ends this command */
+        console_leave(atoi(arg));
     }
     if (strcmp(line, "volume") == 0) {
         speaker_volume(atoi(arg));
         return true;
     }
     if (strcmp(line, "mem") == 0) {
-        print_memory();
+        console_print_memory();
         return true;
     }
     if (strcmp(line, "test") == 0) {
@@ -202,45 +175,18 @@ static bool run(char *line)
 
 void app_main(void)
 {
-    ESP_ERROR_CHECK(uart_driver_install(CONFIG_ESP_CONSOLE_UART_NUM, 4096, 0, 0, NULL, 0));
-    uart_vfs_dev_use_driver(CONFIG_ESP_CONSOLE_UART_NUM);
-    setvbuf(stdin, NULL, _IONBF, 0);
-
-    if (s_leave.magic == LEAVE_MAGIC) {
-        s_leave.magic = 0;
-        while (heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) > s_leave.kb * 1024 &&
-               heap_caps_malloc(4096, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)) {
-        }
-    }
-    print_memory();
+    console_init();
+    console_print_memory();
     int64_t t = esp_timer_get_time();
     esp_err_t err = p4_tts_init();
     if (err == ESP_OK) {
         printf("models loaded in %d ms\n", (int)((esp_timer_get_time() - t) / 1000));
         err = speaker_init(VOLUME);
     }
-    print_memory();
+    console_print_memory();
     if (err != ESP_OK) {
         printf("@error %s\n", esp_err_to_name(err));
         return;
     }
-    uart_flush_input(CONFIG_ESP_CONSOLE_UART_NUM);     /* noise from the reset */
-    printf("@ready\n");
-
-    static char line[LINE_MAX_BYTES];
-    size_t n = 0;
-    for (;;) {
-        int c = fgetc(stdin);
-        if (c == EOF) {
-            vTaskDelay(pdMS_TO_TICKS(10));
-        } else if (c != '\n' && c != '\r') {
-            if (n < sizeof line - 1) {
-                line[n++] = (char)c;
-            }
-        } else if (n) {
-            line[n] = 0;
-            n = 0;
-            printf(run(line) ? "@ok\n" : "@error\n");
-        }
-    }
+    console_run(run);
 }

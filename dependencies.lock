@@ -29,6 +29,6 @@ direct_dependencies:
 - espressif/esp_codec_dev
 - idf
 - leokani
-manifest_hash: b6960e227bf8d2a1cfeac11080745665017aab72529200f23f08eb2fe5998abf
+manifest_hash: 52cb7306db5fbc98e7e442da83a636a3f91dc1085ec94682052b736d0f9426cb
 target: esp32p4
 version: 3.0.0

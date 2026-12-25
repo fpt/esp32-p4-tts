@@ -6,3 +6,5 @@ phy_init,   data, phy,     0xf000,    0x1000
 factory,    app,  factory, 0x10000,   0x2F0000
 lk_text,    data, 0x41,    0x300000,  0x400000
 lk_7m,      data, 0x40,    0x700000,  0x780000
+# Above 16 MB: esp_partition_read() works there, mmap would need an experimental option.
+ch_tts,     data, 0x42,    0x1000000, 0x500000
