@@ -139,5 +139,6 @@ keep that out of your repository. Only the first run needs the network, the boar
 
 ## Licences
 
-[NOTICE.md](NOTICE.md) lists the included code (MIT and Apache-2.0) and the terms of the models. **The English voice has
-conditions for commercial use.** The licence of the component's own code is not decided yet.
+The component is under the [Apache License 2.0](LICENSE), Copyright 2026 Youichi Fujimoto. [NOTICE.md](NOTICE.md) lists the
+included code by others (MIT and Apache-2.0) and the terms of the models. **The English voice has conditions for commercial
+use.**

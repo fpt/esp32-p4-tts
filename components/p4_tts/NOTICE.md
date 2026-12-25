@@ -1,9 +1,11 @@
 # Notices
 
-The package contains code by others. It contains no models: `tools/models.py` downloads them from their publishers, and
+p4_tts, Copyright 2026 Youichi Fujimoto, is licensed under the Apache License 2.0 (`LICENSE`).
+
+The package also contains code by others. It contains no models: `tools/models.py` downloads them from their publishers, and
 firmware or devices that carry them must meet their terms.
 
-## Code in this package
+## Code by others in this package
 
 | Where | What | Licence |
 |---|---|---|

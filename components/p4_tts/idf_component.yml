@@ -5,6 +5,7 @@ repository: "https://github.com/fpt/esp32-p4-tts.git"
 repository_info:
   path: "components/p4_tts"
 documentation: "https://github.com/fpt/esp32-p4-tts/blob/main/components/p4_tts/README.md"
+license: "Apache-2.0"
 issues: "https://github.com/fpt/esp32-p4-tts/issues"
 tags:
   - tts

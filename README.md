@@ -87,7 +87,7 @@ The models are downloaded from their publishers and have their own terms. **The 
 commercial use**, and its audio watermark must stay; the English text data requires attribution. The Japanese models are
 Apache-2.0. [NOTICE.md](components/p4_tts/NOTICE.md) has the details, also of the included code (MIT and Apache-2.0).
 
-The licence of this project's own code is not decided yet.
+This project's own code is under the [Apache License 2.0](LICENSE), Copyright 2026 Youichi Fujimoto.
 
 ## How it works
 

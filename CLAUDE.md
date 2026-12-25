@@ -15,7 +15,8 @@ English or Japanese TTS for the ESP32-P4. README.md introduces it, the component
 - **Language:** the Kconfig choice `P4_TTS_LANGUAGE` is the only place it is set. `CMakeLists.txt` builds that engine,
   `P4_TTS_ENGINE` names it, and `tools/models.py` reads it (and the partition table) from the build directory.
 - The component sets its own `-O2`/`-O3`, so that a debug build of an application still speaks in time.
-- `NOTICE.md` lists where code came from: keep it true. The licence of the user's own code is not decided: don't choose.
+- Apache-2.0 (the user's decision), `LICENSE` here and in the component. `NOTICE.md` lists where code came from: keep it
+  true. Leokani stays MIT, the models have their own terms.
 - **Two engines, one API.** Leokani is English only and chibi is Japanese only. (`leokani-g2p` is
   just the English text front end; the voice is `leokani-tts`.)
 - **English: use `Milliwatt-Labs/leokani-esp-idf` as it is.** Don't rewrite it. The 7M 8-bit voice: no public
