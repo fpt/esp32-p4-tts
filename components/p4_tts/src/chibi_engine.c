@@ -10,8 +10,15 @@
 #include "p4_tts.h"
 #include "sdkconfig.h"
 
+#if CONFIG_P4_TTS_JAPANESE_VOICE_MIO      /* the order of "voices" in chibi-tts' config.json */
+#define VOICE 1
+#define SYMBOL_US 62000.f       /* of speech: this voice speaks more slowly */
+#else
+#define VOICE 0
+#define SYMBOL_US 52000.f       /* of speech */
+#endif
 #define STEP_FRAMES 16          /* 170 ms a step */
-#define SPEAKING_BYTES (2u << 20)       /* PSRAM a long phrase takes while it is made: measured 2.06 million */
+#define SPEAKING_BYTES (2300u << 10)    /* PSRAM a long phrase takes while it is made: 2.06 million, and 2.28 with mio */
 
 static const char *TAG = "chibi";
 static model_blob_t s_reader_blob, s_voice_blob;
@@ -25,7 +32,6 @@ static int16_t *s_pcm;
  * s_load then follows what the work takes in this application. */
 #define READ_US 17500.f         /* a character */
 #define SENTENCE_US 30000.f     /* a sentence to read, besides */
-#define SYMBOL_US 52000.f       /* of speech */
 #define EDGES_US 400000.f       /* of silence around an utterance */
 #define LATE 1.08f              /* a little too long a wait is better than a gap */
 #define AHEAD_MAX 8
@@ -118,6 +124,7 @@ static void deinit(void)
 static bool speak_utterance(const uint8_t *ids, const uint8_t *pitch, int n, esp_err_t *err)
 {
     chibi_tts_options_t options = CHIBI_TTS_DEFAULTS;
+    options.voice = VOICE;
     options.gain = CONFIG_P4_TTS_JAPANESE_GAIN / 100.f;
     int64_t t = esp_timer_get_time();
     int frames = chibi_tts_begin(s_voice, ids, pitch, n, &options);

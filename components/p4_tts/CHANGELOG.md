@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3 (2026-12-25)
+
+- The Japanese voice can be chosen in menuconfig: `yamato`, as before, or `mio`. The models on the board stay the same
+- Japanese: `p4_tts_init()` asks for 2.4 MB of PSRAM beside the models instead of 2.1, enough for a long phrase in either voice
+
 ## 0.1.2 (2026-12-25)
 
 - Japanese: `p4_tts_init()` returns `ESP_ERR_NO_MEM` where the models fit the PSRAM but speaking wouldn't, as on chips with

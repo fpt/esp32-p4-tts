@@ -1,4 +1,4 @@
-version: "0.1.2"
+version: "0.1.3"
 description: "Offline text to speech for the ESP32-P4, in English or Japanese: UTF-8 text in, 24 kHz PCM out"
 url: "https://github.com/fpt/esp32-p4-tts"
 repository: "https://github.com/fpt/esp32-p4-tts.git"

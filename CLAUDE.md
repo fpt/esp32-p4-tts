@@ -3,7 +3,7 @@
 The ESP-IDF component `p4_tts` (`components/p4_tts`, `fpt/p4_tts` on the ESP Component Registry): offline
 English or Japanese TTS for the ESP32-P4. README.md introduces it, the component's README.md is its manual.
 
-**Status (2026-12-25): English and Japanese work, one per build, from whole texts or fragments; 0.1.2
+**Status (2026-12-25): English and Japanese work, one per build, from whole texts or fragments; 0.1.3
 published.** A published version can't be changed: fixes need a new one.
 `docs/CONCEPT.md` is the user's design: follow it. Update this line and the Measurements table as steps land.
 
@@ -31,6 +31,8 @@ published.** A published version can't be changed: fixes need a new one.
   not need changes in `p4_tts.c` or `schedule.c`. No language detection; both at once is in commit `aa8594d`.
 - `main/` is the development app for both languages, `tests/chibi_app/` the Japanese engine alone, `examples/hello_tts` in
   the component the example users get. They share its `components/speaker` and its partition table. Host tests: `tests/`.
+- **Japanese voice:** `P4_TTS_JAPANESE_VOICE`, both in one model file and equally loud. mio speaks 15% more slowly, so it has its own
+  `SYMBOL_US`: with yamato's, the scheduler left gaps.
 - **Levels:** chibi is 9 dB louder than Leokani; `CONFIG_P4_TTS_JAPANESE_GAIN` 35% makes them equal (-23.5 dBFS).
 - **Gaps:** `schedule.c` holds the first audio back until the rest will be in time, by what the engine expects to make
   (`chibi_yomi_ahead()` and the cost model in `chibi_engine.c`, which adapts to the load). At most 1.5 s
@@ -202,6 +204,9 @@ The same after packaging as one component. All of these include the text; the vo
 
 Written at 40 characters a second (`bench stream`; Japanese, English 160 a second): the first sentence is complete after
 0.04-0.88 s and 0.09-0.50 s, first audio after 1.1-3.3 s and 0.5-1.2 s. Gaps as with whole texts, but 1.0 s for 「はい。」.
+
+**mio** (`make bench`, 2026-12-25): 1.44× (yamato 1.41×), 51.9 s of speech for the same texts (46.8 s), 2.28 MB of PSRAM while speaking
+(2.06), first audio mostly 0-0.4 s later, and gaps of 1.0-1.1 s instead of 0.6-0.7 s in the last two texts.
 
 **As on other chips** (`make bench`, same board, 2026-12-25):
 

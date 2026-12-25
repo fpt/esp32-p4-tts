@@ -14,6 +14,20 @@ menu "p4_tts: text to speech"
             bool "Japanese (chibi-yomi and chibi-tts)"
     endchoice
 
+    choice P4_TTS_JAPANESE_VOICE
+        prompt "Japanese voice"
+        depends on P4_TTS_LANGUAGE_JAPANESE
+        default P4_TTS_JAPANESE_VOICE_YAMATO
+        help
+            Both are in the same model file: changing it needs no new models on
+            the board.
+
+        config P4_TTS_JAPANESE_VOICE_YAMATO
+            bool "yamato"
+        config P4_TTS_JAPANESE_VOICE_MIO
+            bool "mio"
+    endchoice
+
     config P4_TTS_SRAM_KB
         int "Internal RAM for the English voice's matrix inputs (KB, 0: automatic)"
         depends on P4_TTS_LANGUAGE_ENGLISH

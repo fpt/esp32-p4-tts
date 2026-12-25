@@ -66,13 +66,13 @@ If you try one of the untested ones, please [tell us](https://github.com/fpt/esp
 In your project:
 
 ```sh
-idf.py add-dependency "fpt/p4_tts^0.1.2"
+idf.py add-dependency "fpt/p4_tts^0.1.3"
 ```
 
 The first build then puts the component in `managed_components/fpt__p4_tts`. Or start from the example:
 
 ```sh
-idf.py create-project-from-example "fpt/p4_tts^0.1.2:hello_tts"
+idf.py create-project-from-example "fpt/p4_tts^0.1.3:hello_tts"
 ```
 
 To work with a copy of your own, put it in `components/p4_tts` of your project, **in a folder of that name**, since ESP-IDF
@@ -81,7 +81,7 @@ names the component after it. Or refer to it in `main/idf_component.yml`:
 ```yaml
 dependencies:
   fpt/p4_tts:
-    version: "^0.1.2"
+    version: "^0.1.3"
     override_path: "/path/to/p4_tts"
 ```
 
@@ -99,6 +99,9 @@ CONFIG_P4_TTS_LANGUAGE_JAPANESE=y       # or this
 
 This is the only place to choose it. The other language isn't compiled. (An existing `sdkconfig` keeps its old value when
 the defaults change.)
+
+**Japanese voice:** `yamato` (the default) or `mio`, in the same menu (`CONFIG_P4_TTS_JAPANESE_VOICE_MIO=y`). Both are in the
+same model file, so the board needs no new models.
 
 **Partitions:** the models of your language, by these names. The offsets are up to you.
 
