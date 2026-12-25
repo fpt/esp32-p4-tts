@@ -1,4 +1,4 @@
-/* Japanese through components/chibi. */
+/* Japanese through components/chibi (github.com/simulacra-inc/chibi-runtime, ported to C). */
 #include "chibi_port_esp.h"
 #include "chibi_tts.h"
 #include "chibi_yomi.h"
@@ -7,6 +7,7 @@
 #include "esp_heap_caps.h"
 #include "esp_timer.h"
 #include "model_store.h"
+#include "p4_tts.h"
 #include "sdkconfig.h"
 
 #define STEP_FRAMES 16          /* 170 ms a step */
@@ -18,6 +19,43 @@ static chibi_tts_t *s_voice;
 static chibi_port_t s_port;
 static const engine_sink_t *s_sink;
 static int16_t *s_pcm;
+
+/* What to expect, in microseconds. At first what our board needs with nothing else to do (CLAUDE.md, Measurements);
+ * s_load then follows what the work takes in this application. */
+#define READ_US 17500.f         /* a character */
+#define SENTENCE_US 30000.f     /* a sentence to read, besides */
+#define SYMBOL_US 52000.f       /* of speech */
+#define EDGES_US 400000.f       /* of silence around an utterance */
+#define LATE 1.08f              /* a little too long a wait is better than a gap */
+#define AHEAD_MAX 8
+static float s_load = 1;        /* the time work takes, relative to that */
+
+/* The networks for this much speech: attention makes long utterances cost more. */
+static float networks_us(float audio_us)
+{
+    return audio_us * (0.42f + 0.032e-6f * audio_us);
+}
+
+static float vocoder_us(float audio_us)
+{
+    return audio_us * 0.095f;
+}
+
+static int expect(speech_unit_t next[AHEAD_MAX])
+{
+    chibi_yomi_ahead_t ahead[AHEAD_MAX];
+    int n = chibi_yomi_ahead(s_reader, ahead, AHEAD_MAX);
+    for (int i = 0; i < n; i++) {
+        float audio_us = EDGES_US + SYMBOL_US * ahead[i].symbols;
+        float read_us = ahead[i].characters ? SENTENCE_US + READ_US * ahead[i].characters : 0;
+        next[i] = (speech_unit_t){
+            .first_us = (uint32_t)(LATE * s_load * (read_us + networks_us(audio_us))),
+            .rest_us = (uint32_t)(s_load * vocoder_us(audio_us)),
+            .audio_us = (uint32_t)audio_us,
+        };
+    }
+    return n;
+}
 
 /* The networks take seconds for a long utterance: they ask this between layers. */
 static bool cancelled(void)
@@ -48,7 +86,7 @@ static esp_err_t load(void)
     return ESP_OK;
 }
 
-esp_err_t chibi_engine_init(void)
+static esp_err_t init(void)
 {
     esp_err_t err = load();
     if (err != ESP_OK) {
@@ -77,7 +115,11 @@ static bool speak_utterance(const uint8_t *ids, const uint8_t *pitch, int n, esp
         }
         return false;
     }
-    if (!s_sink->begin((uint32_t)frames * CHIBI_TTS_HOP)) {
+    float audio_us = frames * (CHIBI_TTS_HOP * 1e6f / CHIBI_TTS_RATE);
+    s_load += 0.3f * (synth_us / networks_us(audio_us) - s_load);
+    speech_unit_t next[AHEAD_MAX];
+    int expected = expect(next);
+    if (!s_sink->begin((uint32_t)frames * CHIBI_TTS_HOP, (uint32_t)(s_load * vocoder_us(audio_us)), next, expected)) {
         return false;
     }
     for (;;) {
@@ -93,7 +135,7 @@ static bool speak_utterance(const uint8_t *ids, const uint8_t *pitch, int n, esp
     }
 }
 
-esp_err_t chibi_engine_speak(const char *text, const engine_sink_t *sink)
+static esp_err_t speak(const char *text, const engine_sink_t *sink)
 {
     uint8_t ids[CHIBI_YOMI_MAX], pitch[CHIBI_YOMI_MAX];
     esp_err_t err = ESP_OK;
@@ -109,3 +151,5 @@ esp_err_t chibi_engine_speak(const char *text, const engine_sink_t *sink)
     }
     return err;
 }
+
+const p4_tts_engine_t p4_tts_japanese = { .name = "Japanese", .init = init, .speak = speak };

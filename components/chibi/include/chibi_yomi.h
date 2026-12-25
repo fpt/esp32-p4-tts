@@ -37,6 +37,13 @@ chibi_err_t chibi_yomi_start(chibi_yomi_t *y, const char *text);
  * of symbols, 0 at the end, or a chibi_err_t. */
 int chibi_yomi_next(chibi_yomi_t *y, uint8_t ids[CHIBI_YOMI_MAX], uint8_t pitch[CHIBI_YOMI_MAX]);
 
+/* What chibi_yomi_next() will return after the last one, as far as `max` goes: for planning, before the text is read. */
+typedef struct {
+    int characters;             /* read by the call that returns it; 0 if the sentence has been read */
+    int symbols;                /* of the utterance: exact if the sentence has been read, else a guess */
+} chibi_yomi_ahead_t;
+int chibi_yomi_ahead(const chibi_yomi_t *y, chibi_yomi_ahead_t *out, int max);
+
 const chibi_yomi_profile_t *chibi_yomi_profile(const chibi_yomi_t *y);
 
 #ifdef __cplusplus

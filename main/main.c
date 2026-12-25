@@ -49,47 +49,35 @@ static void print_stats(const char *text, sink_t sink)
 {
     p4_tts_stats_t s;
     p4_tts_stats(&s);
-    printf("audio %5lu ms  %.2fx  voice %5lu ms  text %4lu ms  first pcm %4lu ms  first read %4lu ms  gaps %3lu ms | %.45s\n",
-           s.audio_ms, (double)s.audio_ms / (s.synth_ms + s.text_ms + 1), s.synth_ms, s.text_ms, s.first_pcm_ms,
-           s.first_read_ms, s.gap_ms, text);
+    printf("audio %5lu ms  %.2fx  voice %5lu ms  text %4lu ms  first pcm %4lu ms  held %4lu ms  first read %4lu ms  "
+           "gaps %3lu ms | %.45s\n", s.audio_ms, (double)s.audio_ms / (s.synth_ms + s.text_ms + 1), s.synth_ms, s.text_ms,
+           s.first_pcm_ms, s.hold_ms, s.first_read_ms, s.gap_ms, text);
     if (sink == PLAY && s.underruns) {      /* DRAIN always outruns the engine */
         printf("%lu underruns\n", s.underruns);
     }
 }
 
-#define COUNT(a) (int)(sizeof(a) / sizeof(a)[0])
-
-static bool bench_texts(const char *name, const char *const *texts, int n, sink_t sink)
+static bool bench(sink_t sink)
 {
-    uint32_t audio = 0, synth = 0, text = 0;
-    for (int i = 0; i < n; i++) {
-        if (!speak(texts[i], sink)) {
+    uint32_t audio = 0, synth = 0, text = 0, gaps = 0;
+    printf("CPU %d MHz, L2 %d KB / %d B lines, PSRAM %d MHz\n", CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ,
+           CONFIG_CACHE_L2_CACHE_SIZE / 1024, CONFIG_CACHE_L2_CACHE_LINE_SIZE, CONFIG_SPIRAM_SPEED);
+    for (int i = 0; i < TEXT_COUNT; i++) {
+        if (!speak(TEXTS[i], sink)) {
             return false;
         }
-        print_stats(texts[i], sink);
+        print_stats(TEXTS[i], sink);
         p4_tts_stats_t s;
         p4_tts_stats(&s);
         audio += s.audio_ms;
         synth += s.synth_ms;
         text += s.text_ms;
+        gaps += s.gap_ms;
     }
-    printf("%s: %lu ms of speech, %.3fx real time, %.3fx the voice alone\n", name, audio,
-           (double)audio / (synth + text), (double)audio / synth);
-    return true;
-}
-
-/* All of them, or those named: en, ja, mixed. "play" to hear them. */
-static bool bench(const char *arg)
-{
-    sink_t sink = strstr(arg, "play") ? PLAY : DRAIN;
-    bool en = strstr(arg, "en"), ja = strstr(arg, "ja"), mixed = strstr(arg, "mixed"), all = !(en || ja || mixed);
-    printf("CPU %d MHz, L2 %d KB / %d B lines, PSRAM %d MHz\n", CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ,
-           CONFIG_CACHE_L2_CACHE_SIZE / 1024, CONFIG_CACHE_L2_CACHE_LINE_SIZE, CONFIG_SPIRAM_SPEED);
-    bool ok = (!(en || all) || bench_texts("English", ENGLISH, COUNT(ENGLISH), sink)) &&
-              (!(ja || all) || bench_texts("Japanese", JAPANESE, COUNT(JAPANESE), sink)) &&
-              (!(mixed || all) || bench_texts("mixed", MIXED, COUNT(MIXED), sink));
+    printf("total: %lu ms of speech, %.3fx real time, %.3fx the voice alone, gaps %lu ms\n", audio,
+           (double)audio / (synth + text), (double)audio / synth, gaps);
     console_print_memory();
-    return ok;
+    return true;
 }
 
 static bool dump(const char *text)
@@ -106,9 +94,10 @@ static bool dump(const char *text)
 }
 
 /* Replaced and cancelled requests must leave no audio behind, and the next one must be whole. */
-static bool test_replacing(const char *longer, const char *text)
+static bool test_requests(void)
 {
     static uint8_t buf[960];
+    const char *longer = LONG, *text = SHORT;
     if (!speak(text, DRAIN)) {
         return false;
     }
@@ -141,12 +130,6 @@ static bool test_replacing(const char *longer, const char *text)
     return true;
 }
 
-static bool test_requests(void)
-{
-    return test_replacing(ENGLISH[5], ENGLISH[0]) && test_replacing(JAPANESE[5], ENGLISH[0]) &&
-           test_replacing(ENGLISH[5], JAPANESE[0]) && test_replacing(JAPANESE[5], JAPANESE[0]);
-}
-
 static bool run(char *line)
 {
     char *arg = strchr(line, ' ');
@@ -161,7 +144,7 @@ static bool run(char *line)
         return ok;
     }
     if (strcmp(line, "bench") == 0) {
-        return bench(arg);
+        return bench(strcmp(arg, "play") == 0 ? PLAY : DRAIN);
     }
     if (strcmp(line, "dump") == 0) {
         return dump(arg);
@@ -182,7 +165,7 @@ static bool run(char *line)
     if (strcmp(line, "test") == 0) {
         return test_requests();
     }
-    printf("say <text> | bench [en] [ja] [mixed] [play] | dump <text> | volume <0-100> | leave <KB> | mem | test\n");
+    printf("say <text> | bench [play] | dump <text> | volume <0-100> | leave <KB> | mem | test\n");
     return false;
 }
 
@@ -191,7 +174,11 @@ void app_main(void)
     console_init();
     console_print_memory();
     int64_t t = esp_timer_get_time();
-    esp_err_t err = p4_tts_init();
+#if CONFIG_APP_JAPANESE
+    esp_err_t err = p4_tts_init(&p4_tts_japanese);
+#else
+    esp_err_t err = p4_tts_init(&p4_tts_english);
+#endif
     if (err == ESP_OK) {
         printf("models loaded in %d ms\n", (int)((esp_timer_get_time() - t) / 1000));
         err = speaker_init(VOLUME);

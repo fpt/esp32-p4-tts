@@ -522,6 +522,29 @@ static bool read_next(chibi_yomi_t *y, chibi_err_t *err)
     return true;
 }
 
+/* The end of the utterance that starts at symbol `first`: the first pause after PIECE_MIN symbols, or a phrase's end if
+ * there is none for long */
+static int piece_end(const chibi_yomi_t *y, int first)
+{
+    int last = y->symbols - 1, phrase = 0;
+    for (int i = first; i < last; i++) {
+        phrase = y->ids[i] == S_SP ? i : phrase;
+        if (y->ids[i] == S_PAUSE && i + 1 - first >= PIECE_MIN && last - (i + 1) >= PIECE_REST) {
+            return i + 1;
+        }
+        if (i - first >= CHIBI_YOMI_MAX - 3) {
+            return phrase > first ? phrase : i;
+        }
+    }
+    return last;
+}
+
+/* Where the utterance after one that ends at `stop` starts */
+static int piece_after(const chibi_yomi_t *y, int stop)
+{
+    return stop < y->symbols - 1 && y->ids[stop] == S_SP ? stop + 1 : stop;
+}
+
 int chibi_yomi_next(chibi_yomi_t *y, uint8_t ids[CHIBI_YOMI_MAX], uint8_t pitch[CHIBI_YOMI_MAX])
 {
     chibi_err_t err = CHIBI_OK;
@@ -530,20 +553,7 @@ int chibi_yomi_next(chibi_yomi_t *y, uint8_t ids[CHIBI_YOMI_MAX], uint8_t pitch[
             return err;
         }
     }
-    /* Up to the first pause after PIECE_MIN symbols; a phrase's end if there is none for long */
-    int first = y->given, last = y->symbols - 1, stop = last, phrase = 0;
-    for (int i = first; i < last; i++) {
-        phrase = y->ids[i] == S_SP ? i : phrase;
-        if (y->ids[i] == S_PAUSE && i + 1 - first >= PIECE_MIN && last - (i + 1) >= PIECE_REST) {
-            stop = i + 1;
-            break;
-        }
-        if (i - first >= CHIBI_YOMI_MAX - 3) {
-            stop = phrase > first ? phrase : i;
-            break;
-        }
-    }
-    int n = 0;
+    int first = y->given, stop = piece_end(y, first), n = 0;
     ids[n] = S_BOS;
     pitch[n++] = 0;
     memcpy(ids + n, y->ids + first, stop - first);
@@ -551,6 +561,30 @@ int chibi_yomi_next(chibi_yomi_t *y, uint8_t ids[CHIBI_YOMI_MAX], uint8_t pitch[
     n += stop - first;
     ids[n] = S_EOS;
     pitch[n++] = 0;
-    y->given = stop < last && y->ids[stop] == S_SP ? stop + 1 : stop;
+    y->given = piece_after(y, stop);
     return n;
+}
+
+int chibi_yomi_ahead(const chibi_yomi_t *y, chibi_yomi_ahead_t *out, int max)
+{
+    int count = 0, at = y->at, start, end;
+    for (int first = y->given; count < max && first < y->symbols - 1;) {
+        int stop = piece_end(y, first);
+        out[count++] = (chibi_yomi_ahead_t){ 0, stop - first + 2 };
+        first = piece_after(y, stop);
+    }
+    /* In unread text nearly every comma becomes a pause, and a character becomes 2.3 symbols (1.4 to 3.6). */
+    while (count < max && y->source && text_sentence(y->source, y->source_length, &at, &start, &end)) {
+        int characters = end - start < READ_MAX ? end - start : READ_MAX;
+        for (int i = start; count < max && i < end; characters = 0) {
+            int from = i;
+            while (i < end && !(is_comma(y->source[i]) && (i + 1 - from) * 9 / 4 >= PIECE_MIN &&
+                                (end - i - 1) * 9 / 4 >= PIECE_REST)) {
+                i++;
+            }
+            i += i < end;
+            out[count++] = (chibi_yomi_ahead_t){ characters, (i - from) * 9 / 4 + 2 };
+        }
+    }
+    return count;
 }

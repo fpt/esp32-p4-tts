@@ -9,6 +9,7 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "model_store.h"
+#include "p4_tts.h"
 #include "sdkconfig.h"
 #include "text/lk_text.h"
 
@@ -57,7 +58,7 @@ static esp_err_t load(void)
     return ESP_OK;
 }
 
-esp_err_t leokani_engine_init(void)
+static esp_err_t init(void)
 {
     /* Once the main internal RAM is used up, the heap gives out LP RAM, which the engine's SIMD loads can't
      * read (load access fault). Taken for now, so that the engine's allocations fail instead. */
@@ -86,12 +87,12 @@ esp_err_t leokani_engine_init(void)
 typedef struct {
     const engine_sink_t *sink;
     esp_err_t err;
-} speak_t;
+} request_t;
 
 /* One chunk of phoneme ids, a sentence or part of one. Nonzero stops lk_text_run(). */
 static int speak_chunk(void *arg, const int16_t *ids, int n)
 {
-    speak_t *speak = arg;
+    request_t *speak = arg;
     if (n < 3 || n > LK_MAX_IDS) {
         ESP_LOGW(TAG, "skipped a chunk of %d ids", n);
         return 0;
@@ -104,7 +105,7 @@ static int speak_chunk(void *arg, const int16_t *ids, int n)
         speak->err = ESP_FAIL;
         return 1;
     }
-    if (!speak->sink->begin((uint32_t)frames * LK_HOP)) {
+    if (!speak->sink->begin((uint32_t)frames * LK_HOP, 0, NULL, 0)) {
         return 1;
     }
     for (;;) {
@@ -121,12 +122,14 @@ static int speak_chunk(void *arg, const int16_t *ids, int n)
     return !speak->sink->end(synth_us);
 }
 
-esp_err_t leokani_engine_speak(const char *text, const engine_sink_t *sink)
+static esp_err_t speak(const char *text, const engine_sink_t *sink)
 {
-    speak_t speak = { .sink = sink };
-    if (lk_text_run(s_text, text, speak_chunk, &speak) < 0) {
+    request_t request = { .sink = sink };
+    if (lk_text_run(s_text, text, speak_chunk, &request) < 0) {
         ESP_LOGE(TAG, "can't read the text");
         return ESP_FAIL;
     }
-    return speak.err;
+    return request.err;
 }
+
+const p4_tts_engine_t p4_tts_english = { .name = "English", .init = init, .speak = speak };

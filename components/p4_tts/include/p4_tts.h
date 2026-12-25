@@ -1,5 +1,5 @@
 /*
- * On-device text to speech in English and Japanese, by sentence. start/read/state/cancel have the semantics of the
+ * On-device text to speech, in the language of the engine given to p4_tts_init(). start/read/state/cancel have the semantics of the
  * Muse gadget SDK's muse_tts.h provider: they don't block, one request is
  * active at a time, and read() never returns audio of a request that start()
  * or cancel() replaced. Call them from one task.
@@ -33,11 +33,17 @@ typedef struct {
     uint32_t first_pcm_ms;  /* start() to the first samples made */
     uint32_t first_read_ms; /* start() to the first samples read() returned */
     uint32_t underruns;     /* times read() ran dry inside a sentence */
+    uint32_t hold_ms;       /* the first samples were held back this long, so that the next would be in time */
     uint32_t gap_ms;        /* silence between sentences because the next one was late, for a reader that keeps up */
 } p4_tts_stats_t;
 
-/* Loads the voices and the text data from flash partitions and starts the synthesis task. */
-esp_err_t p4_tts_init(void);
+/* A language. Only what the application names is linked into it. */
+typedef struct p4_tts_engine p4_tts_engine_t;
+extern const p4_tts_engine_t p4_tts_english;    /* Leokani */
+extern const p4_tts_engine_t p4_tts_japanese;   /* chibi */
+
+/* Loads the engine's models from their flash partitions and starts the synthesis task. Once. */
+esp_err_t p4_tts_init(const p4_tts_engine_t *engine);
 
 bool p4_tts_start(const char *text);
 size_t p4_tts_read(uint8_t *buf, size_t len);

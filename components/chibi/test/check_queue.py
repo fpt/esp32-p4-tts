@@ -6,6 +6,7 @@
 
     uv run components/chibi/test/check_queue.py MODEL.bin
 """
+import itertools
 import random
 import sys
 from pathlib import Path
@@ -35,11 +36,24 @@ def main():
     # A long sentence comes in parts, cut only at pauses.
     parts = reader.read("明日の会議は午前十時から始まりますので、五分前までに集まってください。")
     assert len(parts) == 2 and parts[0][0][-2] == PAUSE, parts
+    # What chibi_yomi_ahead() foretells: exact in the sentence that has been read, close in the others.
+    guessed = came = 0
+    for i in range(0, len(lines), 4):
+        foretold = []
+        parts = reader.read("\n".join(lines[i : i + 4]), lambda: foretold.append(reader.ahead(64)))
+        assert foretold[-1] == [], lines[i]
+        for k, ahead in enumerate(foretold):
+            known = [symbols for characters, symbols in itertools.takewhile(lambda a: a[0] == 0, ahead)]
+            assert known == [len(ids) for ids, _ in parts[k + 1 : k + 1 + len(known)]], lines[i]
+        guessed += sum(symbols for _, symbols in foretold[0])
+        came += sum(len(ids) for ids, _ in parts[1:])
+        assert abs(len(foretold[0]) - len(parts) + 1) <= 2, lines[i]
+    assert abs(guessed / came - 1) < 0.1, (guessed, came)
     # A new text drops the rest of the one before.
     whole = reader.read(lines[0])
     reader.lib.chibi_yomi_start(reader.yomi, "\n".join(lines[5:9]).encode())
     assert reader.read(lines[0]) == whole
-    print(f"{len(texts)} odd texts, {utterances} utterances")
+    print(f"{len(texts)} odd texts, {utterances} utterances; {guessed} symbols foretold, {came} came")
 
 
 if __name__ == "__main__":

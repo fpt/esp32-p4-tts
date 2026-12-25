@@ -1,0 +1,3 @@
+config APP_JAPANESE
+    bool "The development app speaks Japanese, not English"
+    default n

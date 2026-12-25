@@ -45,16 +45,24 @@ class Reader:
         self.lib = build(fast=True)
         self.lib.chibi_yomi_start.argtypes = [C.c_void_p, C.c_char_p]
         self.lib.chibi_yomi_next.argtypes = [C.c_void_p, C.c_char_p, C.c_char_p]
+        self.lib.chibi_yomi_ahead.argtypes = [C.c_void_p, C.c_void_p, C.c_int]
         self.model = aligned(model.read_bytes())
         self.yomi = self.lib.host_open_yomi(self.model.ctypes.data, len(self.model))
 
-    def read(self, text):
-        """The ids and pitch marks of each utterance; text may be bytes"""
+    def ahead(self, most=8):
+        """(characters to read, symbols) of the utterances to come"""
+        out = (C.c_int * (2 * most))()
+        n = self.lib.chibi_yomi_ahead(self.yomi, out, most)
+        return [(out[2 * i], out[2 * i + 1]) for i in range(n)]
+
+    def read(self, text, each=lambda: None):
+        """The ids and pitch marks of each utterance; text may be bytes. Calls `each` after every one."""
         text = text if isinstance(text, bytes) else text.encode()
         ids, pitch, out = C.create_string_buffer(256), C.create_string_buffer(256), []
         n = self.lib.chibi_yomi_start(self.yomi, text)
         while n == 0 and (n := self.lib.chibi_yomi_next(self.yomi, ids, pitch)) > 0:
             out.append((ids.raw[:n], pitch.raw[:n]))
+            each()
             n = 0
         if n < 0:
             raise RuntimeError(f"error {n} for {text!r}")
