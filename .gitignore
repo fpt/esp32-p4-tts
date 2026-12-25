@@ -13,3 +13,5 @@ __pycache__/
 *.safetensors
 *.wav
 dist/
+# The ESP-IDF Installation Manager writes it, with local paths
+eim_config.toml
