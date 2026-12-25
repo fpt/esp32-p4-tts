@@ -1,0 +1,1 @@
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="../../components/p4_tts/examples/hello_tts/partitions.csv"

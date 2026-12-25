@@ -1,4 +1,4 @@
-# p4-tts-runtime
+# p4_tts
 
 **An ESP-IDF component for low-latency, on-device speech synthesis on the ESP32-P4.**
 
@@ -16,7 +16,7 @@ Automatic language detection, mid-sentence voice switching, and keeping several 
 
 ## The problem the runtime solves
 
-A model can synthesize faster than real time overall and still leave the listener waiting. In the [Japanese prototype](https://github.com/fpt/p4-tts-runtime/commit/c91d4977c955e169ad45e66d53bf5f1ebe194098), “こんばんは。今日はどんな一日でしたか？” started playing after 0.6 seconds, then stalled for 285 milliseconds. The greeting finished before the next piece was ready.
+A model can synthesize faster than real time overall and still leave the listener waiting. In the [Japanese prototype](https://github.com/fpt/esp32-p4-tts/commit/c91d4977c955e169ad45e66d53bf5f1ebe194098), “こんばんは。今日はどんな一日でしたか？” started playing after 0.6 seconds, then stalled for 285 milliseconds. The greeting finished before the next piece was ready.
 
 The scheduling question is simple. **Will the next playable audio arrive before the current buffer runs out?** The answer depends on the text, the model, and the work already in flight. A fixed character count cannot capture all three.
 
@@ -63,4 +63,4 @@ Measure on the target board with the application running. Report the board confi
 - **Memory** — Peak internal RAM and PSRAM use, including model data, scratch space, and queued PCM.
 - **Correctness** — Check for skipped or repeated words across splits, pronunciation changes at boundaries, and stale audio after cancellation.
 
-Muse is the first integration target. The same component should serve any ESP32-P4 application that needs to speak a stream of text in its chosen language.
+The component should serve any ESP32-P4 application that needs to speak a stream of text in its chosen language.

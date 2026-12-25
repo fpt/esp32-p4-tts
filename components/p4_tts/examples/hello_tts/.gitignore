@@ -1,0 +1,6 @@
+build*/
+managed_components/
+models/
+sdkconfig
+sdkconfig.old
+dependencies.lock

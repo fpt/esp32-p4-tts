@@ -4,9 +4,9 @@
 
 #include "sdkconfig.h"
 
-#if CONFIG_APP_JAPANESE
+#if CONFIG_P4_TTS_LANGUAGE_JAPANESE
 
-/* The first six as in japanese/main/main.c */
+/* The first six as in tests/chibi_app/main/main.c */
 static const char *const TEXTS[] = {
     "はい、わかりました。",
     "タイマーを五分にセットしました。",

@@ -12,3 +12,4 @@ __pycache__/
 *.gguf
 *.safetensors
 *.wav
+dist/

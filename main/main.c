@@ -21,7 +21,7 @@ typedef enum { DRAIN, PLAY, RECORD } sink_t;
 static int16_t *s_record;       /* DUMP_SECONDS, in PSRAM, while dumping */
 static size_t s_recorded;       /* samples */
 
-#if CONFIG_APP_JAPANESE
+#if CONFIG_P4_TTS_LANGUAGE_JAPANESE
 #define WRITER_RATE 120         /* bytes a second: 40 characters */
 #else
 #define WRITER_RATE 160
@@ -269,11 +269,7 @@ void app_main(void)
     console_init();
     console_print_memory();
     int64_t t = esp_timer_get_time();
-#if CONFIG_APP_JAPANESE
-    esp_err_t err = p4_tts_init(&p4_tts_japanese);
-#else
-    esp_err_t err = p4_tts_init(&p4_tts_english);
-#endif
+    esp_err_t err = p4_tts_init(P4_TTS_ENGINE);
     if (err == ESP_OK) {
         printf("models loaded in %d ms\n", (int)((esp_timer_get_time() - t) / 1000));
         err = speaker_init(VOLUME);

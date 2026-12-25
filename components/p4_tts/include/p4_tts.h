@@ -1,8 +1,8 @@
 /*
- * On-device text to speech, in the language of the engine given to p4_tts_init(). start/read/state/cancel have the semantics of the
- * Muse gadget SDK's muse_tts.h provider: they don't block, one request is
- * active at a time, and read() never returns audio of a request that start()
- * or cancel() replaced. Call them from one task.
+ * On-device text to speech in the language chosen in menuconfig (p4_tts: text to speech > Language).
+ *
+ * After p4_tts_init(), no function blocks: speech is made by a task of its own. One request is active at a time, and
+ * read() never returns audio of a request that start(), open() or cancel() replaced. Call them from one task.
  */
 #pragma once
 
@@ -11,6 +11,7 @@
 #include <stdint.h>
 
 #include "esp_err.h"
+#include "sdkconfig.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -39,15 +40,22 @@ typedef struct {
                              * keeps up */
 } p4_tts_stats_t;
 
-/* A language. Only what the application names is linked into it. */
+/* A language's engine. Only the one chosen in menuconfig exists: P4_TTS_ENGINE. */
 typedef struct p4_tts_engine p4_tts_engine_t;
+#if CONFIG_P4_TTS_LANGUAGE_JAPANESE
+extern const p4_tts_engine_t p4_tts_japanese;   /* chibi-yomi and chibi-tts */
+#define P4_TTS_ENGINE (&p4_tts_japanese)
+#else
 extern const p4_tts_engine_t p4_tts_english;    /* Leokani */
-extern const p4_tts_engine_t p4_tts_japanese;   /* chibi */
+#define P4_TTS_ENGINE (&p4_tts_english)
+#endif
 
-/* Loads the engine's models from their flash partitions and starts the synthesis task. Once. */
+/* Loads the engine's models from their flash partitions and starts the synthesis task: p4_tts_init(P4_TTS_ENGINE), once.
+ * ESP_ERR_NOT_FOUND: a partition is missing or holds no model. ESP_ERR_INVALID_CRC: a model is damaged.
+ * ESP_ERR_NO_MEM: too little internal RAM or PSRAM. */
 esp_err_t p4_tts_init(const p4_tts_engine_t *engine);
 
-/* Speaks a whole text. */
+/* Speaks a whole UTF-8 text. False if it was not taken: out of memory, or not initialized. */
 bool p4_tts_start(const char *text);
 
 /* Or one that is still being written: open(), append() for each fragment, finish(). Fragments may end anywhere, even

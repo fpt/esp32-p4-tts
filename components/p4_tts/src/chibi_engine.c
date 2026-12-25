@@ -1,0 +1,167 @@
+/* Japanese through chibi/ (github.com/simulacra-inc/chibi-runtime, ported to C). */
+#include "chibi_port_esp.h"
+#include "chibi_tts.h"
+#include "chibi_yomi.h"
+#include "engine.h"
+#include "esp_check.h"
+#include "esp_heap_caps.h"
+#include "esp_timer.h"
+#include "model_store.h"
+#include "p4_tts.h"
+#include "sdkconfig.h"
+
+#define STEP_FRAMES 16          /* 170 ms a step */
+
+static const char *TAG = "chibi";
+static model_blob_t s_reader_blob, s_voice_blob;
+static chibi_yomi_t *s_reader;
+static chibi_tts_t *s_voice;
+static chibi_port_t s_port;
+static const engine_sink_t *s_sink;
+static int16_t *s_pcm;
+
+/* What to expect, in microseconds. At first what our board needs with nothing else to do (CLAUDE.md, Measurements);
+ * s_load then follows what the work takes in this application. */
+#define READ_US 17500.f         /* a character */
+#define SENTENCE_US 30000.f     /* a sentence to read, besides */
+#define SYMBOL_US 52000.f       /* of speech */
+#define EDGES_US 400000.f       /* of silence around an utterance */
+#define LATE 1.08f              /* a little too long a wait is better than a gap */
+#define AHEAD_MAX 8
+static float s_load = 1;        /* the time work takes, relative to that */
+
+/* The networks for this much speech: attention makes long utterances cost more. */
+static float networks_us(float audio_us)
+{
+    return audio_us * (0.42f + 0.032e-6f * audio_us);
+}
+
+static float vocoder_us(float audio_us)
+{
+    return audio_us * 0.095f;
+}
+
+static int units(const chibi_yomi_ahead_t *ahead, int n, speech_unit_t *next)
+{
+    for (int i = 0; i < n; i++) {
+        float audio_us = EDGES_US + SYMBOL_US * ahead[i].symbols;
+        float read_us = ahead[i].characters ? SENTENCE_US + READ_US * ahead[i].characters : 0;
+        next[i] = (speech_unit_t){
+            .first_us = (uint32_t)(LATE * s_load * (read_us + networks_us(audio_us))),
+            .rest_us = (uint32_t)(s_load * vocoder_us(audio_us)),
+            .audio_us = (uint32_t)audio_us,
+        };
+    }
+    return n;
+}
+
+static int expect(const char *text, speech_unit_t *next, int max)
+{
+    chibi_yomi_ahead_t ahead[AHEAD_MAX];
+    return units(ahead, chibi_yomi_guess(s_reader, text, ahead, max < AHEAD_MAX ? max : AHEAD_MAX), next);
+}
+
+static size_t complete(const char *text, bool first, bool settled)
+{
+    return chibi_yomi_complete(s_reader, text, settled);
+}
+
+/* The networks take seconds for a long utterance: they ask this between layers. */
+static bool cancelled(void)
+{
+    return s_sink && s_sink->dropped();
+}
+
+static esp_err_t load(void)
+{
+    ESP_RETURN_ON_ERROR(chibi_port_esp_init(CONFIG_P4_TTS_TASK_PRIORITY), TAG, "worker");
+    chibi_port_esp_keep_internal(CONFIG_P4_TTS_KEEP_INTERNAL_KB * 1024);
+    s_port = *chibi_port_esp();
+    s_port.cancelled = cancelled;
+    int bad = chibi_port_esp_selftest();
+    ESP_RETURN_ON_FALSE(bad >= 0, ESP_ERR_NO_MEM, TAG, "out of memory");
+    if (bad) {
+        ESP_LOGE(TAG, "SIMD self-test: %d wrong, using plain C", bad);
+    }
+    chibi_port_esp_set_simd(bad == 0);
+    ESP_RETURN_ON_ERROR(model_load("ch_yomi", "CHYP", true, &s_reader_blob), TAG, "reader");
+    ESP_RETURN_ON_ERROR(model_load("ch_tts", "CHTP", true, &s_voice_blob), TAG, "voice");
+    chibi_err_t err = chibi_yomi_open(&s_reader, s_reader_blob.data, s_reader_blob.len, &s_port);
+    ESP_RETURN_ON_FALSE(err == CHIBI_OK, ESP_FAIL, TAG, "reader: %d", err);
+    err = chibi_tts_open(&s_voice, s_voice_blob.data, s_voice_blob.len, &s_port);
+    ESP_RETURN_ON_FALSE(err == CHIBI_OK, ESP_FAIL, TAG, "voice: %d", err);
+    s_pcm = heap_caps_malloc(STEP_FRAMES * CHIBI_TTS_HOP * sizeof *s_pcm, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    ESP_RETURN_ON_FALSE(s_pcm, ESP_ERR_NO_MEM, TAG, "out of memory");
+    return ESP_OK;
+}
+
+static esp_err_t init(void)
+{
+    esp_err_t err = load();
+    if (err != ESP_OK) {
+        chibi_tts_close(s_voice);
+        chibi_yomi_close(s_reader);
+        s_voice = NULL;
+        s_reader = NULL;
+        model_unload(&s_voice_blob);
+        model_unload(&s_reader_blob);
+    }
+    return err;
+}
+
+/* False when the request was dropped */
+static bool speak_utterance(const uint8_t *ids, const uint8_t *pitch, int n, esp_err_t *err)
+{
+    chibi_tts_options_t options = CHIBI_TTS_DEFAULTS;
+    options.gain = CONFIG_P4_TTS_JAPANESE_GAIN / 100.f;
+    int64_t t = esp_timer_get_time();
+    int frames = chibi_tts_begin(s_voice, ids, pitch, n, &options);
+    int64_t synth_us = esp_timer_get_time() - t;
+    if (frames < 0) {
+        if (frames != CHIBI_CANCELLED) {
+            ESP_LOGE(TAG, "chibi_tts_begin: %d", frames);
+            *err = ESP_FAIL;
+        }
+        return false;
+    }
+    float audio_us = frames * (CHIBI_TTS_HOP * 1e6f / CHIBI_TTS_RATE);
+    s_load += 0.3f * (synth_us / networks_us(audio_us) - s_load);
+    speech_unit_t next[AHEAD_MAX];
+    chibi_yomi_ahead_t ahead[AHEAD_MAX];
+    int expected = units(ahead, chibi_yomi_ahead(s_reader, ahead, AHEAD_MAX), next);
+    if (!s_sink->begin((uint32_t)frames * CHIBI_TTS_HOP, (uint32_t)(s_load * vocoder_us(audio_us)), next, expected)) {
+        return false;
+    }
+    for (;;) {
+        t = esp_timer_get_time();
+        int count = chibi_tts_step(s_voice, s_pcm, STEP_FRAMES);
+        synth_us += esp_timer_get_time() - t;
+        if (count == 0) {
+            return s_sink->end(synth_us);
+        }
+        if (!s_sink->write(s_pcm, count)) {
+            return false;
+        }
+    }
+}
+
+static esp_err_t speak(const char *text, const engine_sink_t *sink)
+{
+    uint8_t ids[CHIBI_YOMI_MAX], pitch[CHIBI_YOMI_MAX];
+    esp_err_t err = ESP_OK;
+    s_sink = sink;
+    int n = chibi_yomi_start(s_reader, text);
+    while (n == CHIBI_OK && (n = chibi_yomi_next(s_reader, ids, pitch)) > 0) {
+        n = speak_utterance(ids, pitch, n, &err) ? CHIBI_OK : CHIBI_CANCELLED;
+    }
+    s_sink = NULL;
+    if (n < 0 && n != CHIBI_CANCELLED) {
+        ESP_LOGE(TAG, "chibi_yomi: %d", n);
+        return ESP_FAIL;
+    }
+    return err;
+}
+
+const p4_tts_engine_t p4_tts_japanese = {
+    .name = "Japanese", .init = init, .complete = complete, .speak = speak, .expect = expect,
+};

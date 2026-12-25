@@ -13,22 +13,9 @@ dependencies:
     source:
       type: idf
     version: 6.0.3
-  leokani:
-    component_hash: 1aee061408f0b26490475be33c5960bf6b16a29d9758063c0c8fffc3fa9cc493
-    dependencies:
-    - name: idf
-      version: '>=5.5'
-    source:
-      git: https://github.com/Milliwatt-Labs/leokani-esp-idf.git
-      path: components/leokani
-      type: git
-    targets:
-    - esp32p4
-    version: 7057432b7cc2b2da8299887d5abaddcf1edb1202
 direct_dependencies:
 - espressif/esp_codec_dev
 - idf
-- leokani
-manifest_hash: 52cb7306db5fbc98e7e442da83a636a3f91dc1085ec94682052b736d0f9426cb
+manifest_hash: 52b41956ceef41b18da85567b1b813eee07898b0167fa38fedc5fdcea6509f17
 target: esp32p4
 version: 3.0.0

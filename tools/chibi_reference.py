@@ -1,26 +1,30 @@
-"""Writes PyTorch's stages of chibi-tts and chibi-yomi to models/reference/{tts,yomi}, for components/chibi/test.
+"""Writes PyTorch's stages of chibi-tts and chibi-yomi to models/reference/{tts,yomi}, for tests/.
 
-    uv run tools/chibi_reference.py [--header japanese/main/utterances.h]
+    uv run tools/chibi_reference.py [--header tests/chibi_app/main/utterances.h]
 
 Runs reference/*/dump.py of a pinned chibi-runtime in its own environments (a PyTorch download the first time).
---header writes the utterances as C, for the Japanese app.
+--header writes the utterances as C, for tests/chibi_app.
 """
 import argparse
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
 
-import models
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "components/p4_tts/tools"))
+import models  # noqa: E402
 
 REPOSITORY = "https://github.com/simulacra-inc/chibi-runtime"
 COMMIT = "5108208f8384fe90f5bcc4cec58a6d9a9b08fb5d"
+models.MODELS = ROOT / "models"
 CLONE = models.MODELS / "chibi-runtime"
 DUMPS = models.MODELS / "reference" / "tts"
 YOMI = models.MODELS / "reference" / "yomi"
-SENTENCES = models.ROOT / "components/chibi/test/sentences.txt"
-EXTRAS = models.ROOT / "tools/chibi_yomi_extras.py"
+SENTENCES = ROOT / "tests/sentences.txt"
+EXTRAS = ROOT / "tools/chibi_yomi_extras.py"
 
 
 def run(*command, cwd):
@@ -30,6 +34,7 @@ def run(*command, cwd):
 def dump():
     models.chibi_tts()
     models.chibi_yomi()
+    models.fetch("lk_text")
     if not (CLONE / ".git").exists():
         CLONE.mkdir(parents=True, exist_ok=True)
         run("git", "init", "-q", cwd=CLONE)

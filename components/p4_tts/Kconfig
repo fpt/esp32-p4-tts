@@ -1,7 +1,22 @@
-menu "p4_tts"
+menu "p4_tts: text to speech"
+
+    choice P4_TTS_LANGUAGE
+        prompt "Language"
+        default P4_TTS_LANGUAGE_ENGLISH
+        help
+            Only this language's engine is built, and only its models are
+            needed: tools/models.py reads this choice from the build
+            directory. The API is the same for both.
+
+        config P4_TTS_LANGUAGE_ENGLISH
+            bool "English (Leokani)"
+        config P4_TTS_LANGUAGE_JAPANESE
+            bool "Japanese (chibi-yomi and chibi-tts)"
+    endchoice
 
     config P4_TTS_SRAM_KB
-        int "Internal RAM for Leokani's matrix inputs (KB, 0: automatic)"
+        int "Internal RAM for the English voice's matrix inputs (KB, 0: automatic)"
+        depends on P4_TTS_LANGUAGE_ENGLISH
         range 0 256
         default 0
         help
@@ -35,6 +50,7 @@ menu "p4_tts"
 
     config P4_TTS_JAPANESE_GAIN
         int "Volume of the Japanese voice (%)"
+        depends on P4_TTS_LANGUAGE_JAPANESE
         range 1 100
         default 35
         help
@@ -42,6 +58,7 @@ menu "p4_tts"
 
     config P4_TTS_KEEP_INTERNAL_KB
         int "Internal RAM the Japanese engine leaves free (KB)"
+        depends on P4_TTS_LANGUAGE_JAPANESE
         range 0 400
         default 64
         help
@@ -62,7 +79,7 @@ menu "p4_tts"
             gaps. After the first one the measured speed is used.
 
     config P4_TTS_TASK_PRIORITY
-        int "Priority of the synthesis task (core 1) and the engines' workers (core 0)"
+        int "Priority of the synthesis task (core 1) and the engine's worker (core 0)"
         range 1 20
         default 2
 

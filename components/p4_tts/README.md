@@ -1,0 +1,143 @@
+# p4_tts
+
+Offline text to speech for the ESP32-P4, in English ([Leokani](https://github.com/Milliwatt-Labs/leokani-esp-idf)) or
+Japanese ([chibi-yomi](https://github.com/simulacra-inc/chibi-yomi) and
+[chibi-tts](https://github.com/simulacra-inc/chibi-tts)). UTF-8 text in, 24 kHz 16-bit mono PCM out.
+
+`examples/hello_tts` is a complete project. This page is about using the component in yours.
+
+## Requirements
+
+| | English | Japanese |
+|---|---|---|
+| Chip | ESP32-P4, both cores. Tested on rev v3.2 only | the same |
+| ESP-IDF | v6.0.3, the only version tested | the same |
+| Flash for models | `lk_text` 4,158,116 bytes and `lk_7m` 7,406,356 | `ch_tts` 4,869,584 bytes and `ch_yomi` 10,824,720 |
+| PSRAM held / at most | 10.2 / 10.5 million bytes | 16.2 / 18.3 million bytes |
+| Internal RAM that `p4_tts_init()` keeps | 317 KB if it can | 80 KB |
+| Internal RAM free at the lowest point while speaking, of 551-573 KB before | 177 KB | 340 KB |
+
+With less internal RAM:
+
+| | Free before `p4_tts_init()` | Speed | Lowest while speaking |
+|---|---:|---:|---:|
+| English | 551 KB | 1.27× real time | 177 KB |
+| | 162 KB | 1.25× | 11 KB |
+| | 96 KB (earlier measurement) | below real time | |
+| | 80 KB (earlier measurement) | `ESP_ERR_NO_MEM` | |
+| Japanese | 573 KB | 1.41× | 340 KB |
+| | 64 KB | 1.33×, and 6 s to load instead of 2 | 27 KB |
+
+All measured in a program that does nothing else, with the settings under [Speed](#speed).
+
+## Install
+
+Until it is on the ESP Component Registry, copy this folder to `components/p4_tts` in your project. **The folder's name must
+be `p4_tts`**, since ESP-IDF names the component after it. Or leave it where it is and refer to it in your
+`main/idf_component.yml`:
+
+```yaml
+dependencies:
+  fpt/p4_tts:
+    version: "^0.1.0"
+    override_path: "/path/to/components/p4_tts"
+```
+
+Add `p4_tts` to `PRIV_REQUIRES` of the component that uses it.
+
+> **After publication** (not available yet): `idf.py add-dependency "fpt/p4_tts^0.1.0"` instead of the above, and
+> `compote project create-from-example "fpt/p4_tts^0.1.0:hello_tts"` for the example. The component is then in
+> `managed_components/fpt__p4_tts`.
+
+## Configure
+
+**Language:** `idf.py menuconfig`, *Component config > p4_tts: text to speech > Language*, or a line in your
+`sdkconfig.defaults`:
+
+```
+CONFIG_P4_TTS_LANGUAGE_ENGLISH=y        # the default
+CONFIG_P4_TTS_LANGUAGE_JAPANESE=y       # or this
+```
+
+This is the only place to choose it. The other language isn't compiled. (An existing `sdkconfig` keeps its old value when
+the defaults change.)
+
+**Partitions:** the models of your language, by these names. The offsets are up to you.
+
+```
+# English. lk_text must lie in the first 16 MB of the flash, because it is read in place.
+lk_text,  data, 0x41, , 0x400000
+lk_7m,    data, 0x40, , 0x780000
+# Japanese
+ch_tts,   data, 0x42, , 0x500000
+ch_yomi,  data, 0x43, , 0xB00000
+```
+
+Tested on 32 MB of flash. By size, English should also fit a 16 MB chip; this is untested.
+
+### Speed
+
+These matter; `examples/hello_tts/sdkconfig.defaults` has them all:
+
+```
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_SPEED_250M=y              # the models are read from PSRAM all the time
+CONFIG_SPIRAM_XIP_FROM_PSRAM=y
+CONFIG_CACHE_L2_CACHE_LINE_128B=y
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_400=y
+# Synthesis keeps both cores busy for seconds, so the idle tasks don't run and their watchdog would complain
+# CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0 is not set
+# CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1 is not set
+```
+
+## Put the models on the board
+
+`tools/models.py` reads the language and the partition table from your build directory, downloads that language's models
+from Hugging Face (pinned by revision and SHA-256), converts the Japanese ones to 8 bits, and writes what the board
+doesn't have yet. It needs [uv](https://docs.astral.sh/uv/), or Python 3.11 with `pip install esptool numpy safetensors`.
+
+```sh
+idf.py build
+uv run components/p4_tts/tools/models.py flash --build build --port PORT
+idf.py -p PORT flash monitor
+```
+
+`verify` instead of `flash` only tells whether the board holds them, and `fetch english` or `fetch japanese` only
+downloads. **It overwrites the partitions above, and nothing else.** Downloads stay in `./models` (72 MB for Japanese):
+keep that out of your repository. Only the first run needs the network, the board never does.
+
+## Use
+
+[`p4_tts.h`](include/p4_tts.h) is the whole API.
+
+| | |
+|---|---|
+| `p4_tts_init(P4_TTS_ENGINE)` | Loads the models, 1 s in English and 2 s in Japanese. Once |
+| `p4_tts_start(text)` | Speaks a whole text, instead of what was being spoken |
+| `p4_tts_open()`, `p4_tts_append(part)`, `p4_tts_finish()` | The same for a text that is still being written. Fragments may end anywhere, even inside a character |
+| `p4_tts_read(buf, len)` | Speech that is ready, as 16-bit little-endian mono at `P4_TTS_RATE` (24000). 0 if there is none |
+| `p4_tts_state()` | `RUNNING`; `DONE`: read the rest; `FAILED`; `IDLE`. Ask before reading |
+| `p4_tts_cancel()` | Stops. No old audio comes out afterwards |
+| `p4_tts_stats(&stats)` | Times and gaps of the last request |
+
+- After `init`, nothing blocks. Call all functions from one task.
+- Read faster than you play, as an I2S driver that blocks does by itself. 10 s of speech are buffered in PSRAM.
+- `p4_tts_append()` returns false when 16 KB of text are waiting: give the same fragment again later.
+- A sentence is spoken when more text follows it, or 0.3 s later. It isn't cut at "Dr." or in "3.5".
+- A failed `init` can be told apart: `ESP_ERR_NOT_FOUND` (no partition or no model in it), `ESP_ERR_INVALID_CRC`,
+  `ESP_ERR_NO_MEM`.
+
+## Limits
+
+- One language per build, one voice each, one request at a time.
+- The Japanese engine reads English words as katakana. The English engine doesn't read Japanese.
+- A short opening before a long sentence without a comma can still leave a silence in Japanese, up to 0.7 s measured
+  (0.9 s with little internal RAM).
+  `CONFIG_P4_TTS_LONGEST_HOLD_MS` (1500) is how long the start may be delayed to avoid it: less starts earlier, with
+  more silence later.
+- A project can't also contain Leokani's own component: its functions would exist twice.
+
+## Licences
+
+[NOTICE.md](NOTICE.md) lists the included code (MIT and Apache-2.0) and the terms of the models. **The English voice has
+conditions for commercial use.** The licence of the component's own code is not decided yet.

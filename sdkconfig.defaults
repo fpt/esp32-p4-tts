@@ -1,12 +1,12 @@
-# Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3, P4 rev v3.x. Clocks, PSRAM and XIP as in the SDK's
-# esp32/devices/sdkconfig.muse-waveshare-p4-lcd43. The L2 size is the variant: sdkconfig.l2_*.
+# The development apps on a Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3, P4 rev v3.x. The L2 size is the variant:
+# sdkconfig.l2_*. The rest is as in components/p4_tts/examples/hello_tts, but for the console.
 CONFIG_IDF_TARGET="esp32p4"
 CONFIG_ESP32P4_REV_MIN_300=y
 CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_400=y
 CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
 CONFIG_ESPTOOLPY_FLASHSIZE_32MB=y
 CONFIG_PARTITION_TABLE_CUSTOM=y
-CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="components/p4_tts/examples/hello_tts/partitions.csv"
 # The bootloader is too big for the default 0x8000
 CONFIG_PARTITION_TABLE_OFFSET=0x9000
 

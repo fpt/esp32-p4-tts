@@ -1,10 +1,25 @@
-description: "On-device English and Japanese text to speech for the ESP32-P4"
 version: "0.1.0"
+description: "Offline text to speech for the ESP32-P4, in English or Japanese: UTF-8 text in, 24 kHz PCM out"
+url: "https://github.com/fpt/esp32-p4-tts"
+repository: "https://github.com/fpt/esp32-p4-tts.git"
+repository_info:
+  path: "components/p4_tts"
+documentation: "https://github.com/fpt/esp32-p4-tts/blob/main/components/p4_tts/README.md"
+issues: "https://github.com/fpt/esp32-p4-tts/issues"
+tags:
+  - tts
+  - text-to-speech
+  - speech
+  - voice
+  - audio
+  - japanese
 targets:
   - esp32p4
 dependencies:
-  idf: ">=6.0"
-  leokani:
-    git: https://github.com/Milliwatt-Labs/leokani-esp-idf.git
-    path: components/leokani
-    version: 7057432b7cc2b2da8299887d5abaddcf1edb1202   # tag 1.1.1
+  idf: "~6.0.3"    # the only version it is tested with
+files:
+  exclude:
+    - "**/build-*/**/*"
+    - "**/models/**/*"
+    - "**/*.bin"
+    - "**/*.safetensors"

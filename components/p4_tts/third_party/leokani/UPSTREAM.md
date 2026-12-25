@@ -1,0 +1,15 @@
+# Leokani
+
+The code of the `leokani` component of https://github.com/Milliwatt-Labs/leokani-esp-idf, by Milliwatt Labs, MIT
+(`LICENSE`, `NOTICE.md`).
+
+- Version 1.1.1, commit `7057432b7cc2b2da8299887d5abaddcf1edb1202`, folder `components/leokani`
+- Local changes: none. `src/`, `LICENSE` and `NOTICE.md` are byte for byte upstream's. Its build files are left out:
+  `CMakeLists.txt` of p4_tts builds the sources.
+
+It is included because upstream isn't on the ESP Component Registry, and a component there can't depend on a Git
+repository.
+
+To update: replace those three with upstream's, change the version above, and compare `CMakeLists.txt` with upstream's.
+Then compare `chunks()` in `src/text/lk_text.c` with `src/english_text.c`, which follows the same rule, and run
+`make check` in the p4_tts repository.
