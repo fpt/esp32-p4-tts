@@ -6,6 +6,8 @@
 
 /* Starts the worker on core 0. Synthesis must then run in a task pinned to core 1. */
 esp_err_t chibi_port_esp_init(int worker_priority);
+/* Ends the worker. Nothing may be using the port any more. */
+void chibi_port_esp_deinit(void);
 const chibi_port_t *chibi_port_esp(void);
 /* Buffers go to PSRAM rather than leave less internal RAM free than this. 0 at first. */
 void chibi_port_esp_keep_internal(size_t bytes);

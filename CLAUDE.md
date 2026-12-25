@@ -3,8 +3,8 @@
 The ESP-IDF component `p4_tts` (`components/p4_tts`, `fpt/p4_tts` on the ESP Component Registry): offline
 English or Japanese TTS for the ESP32-P4. README.md introduces it, the component's README.md is its manual.
 
-**Status (2026-12-25): English and Japanese work, one per build, from whole texts or fragments; 0.1.0 published.** A published
-version can't be changed: fixes need a new one.
+**Status (2026-12-25): English and Japanese work, one per build, from whole texts or fragments; 0.1.1
+published.** A published version can't be changed: fixes need a new one.
 `docs/CONCEPT.md` is the user's design: follow it. Update this line and the Measurements table as steps land.
 
 ## Decisions
@@ -38,6 +38,9 @@ version can't be changed: fixes need a new one.
 - **Streaming text:** `complete()` of an engine gives the first piece that can be spoken; `p4_tts.c` hands pieces to
   `speak()` one at a time, also for whole texts. `english_text.c` copies the rule of `chunks()` in Leokani's `lk_text.c`:
   compare them after updating Leokani. `check_streaming.py` proves that fragments give the same phonemes as the whole.
+- **Unloading:** `p4_tts_deinit()`, also used after a failed `init`; `make test` compares the free bytes of seven rounds.
+  Leokani can't release its internal RAM and worker, so `leokani_release.c` includes its `lk_eng_p4_linear.c` and does it.
+  A worker is deleted only once it waits again.
 - The ring is Leokani's `lk_stream`, for Japanese too: only that file of Leokani is built then.
 - **ESP-IDF v6.0.3** only (the user's decision): the manifests say `~6.0.3`. Widen it only after testing.
 

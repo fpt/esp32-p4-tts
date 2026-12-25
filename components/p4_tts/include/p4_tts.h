@@ -1,7 +1,7 @@
 /*
  * On-device text to speech in the language chosen in menuconfig (p4_tts: text to speech > Language).
  *
- * After p4_tts_init(), no function blocks: speech is made by a task of its own. One request is active at a time, and
+ * Only p4_tts_init() and p4_tts_deinit() block: speech is made by a task of its own. One request is active at a time, and
  * read() never returns audio of a request that start(), open() or cancel() replaced. Call them from one task.
  */
 #pragma once
@@ -50,10 +50,14 @@ extern const p4_tts_engine_t p4_tts_english;    /* Leokani */
 #define P4_TTS_ENGINE (&p4_tts_english)
 #endif
 
-/* Loads the engine's models from their flash partitions and starts the synthesis task: p4_tts_init(P4_TTS_ENGINE), once.
+/* Loads the engine's models from their flash partitions and starts the synthesis task: p4_tts_init(P4_TTS_ENGINE), not twice without p4_tts_deinit().
  * ESP_ERR_NOT_FOUND: a partition is missing or holds no model. ESP_ERR_INVALID_CRC: a model is damaged.
  * ESP_ERR_NO_MEM: too little internal RAM or PSRAM. */
 esp_err_t p4_tts_init(const p4_tts_engine_t *engine);
+
+/* Stops speaking, ends the tasks and gives all memory back; p4_tts_init() may follow. Waits until the engine has left what
+ * it is making. */
+void p4_tts_deinit(void);
 
 /* Speaks a whole UTF-8 text. False if it was not taken: out of memory, or not initialized. */
 bool p4_tts_start(const char *text);

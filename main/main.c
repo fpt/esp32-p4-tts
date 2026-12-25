@@ -215,9 +215,48 @@ static bool test_streaming(void)
     return p4_tts_state() == P4_TTS_DONE && speak(SHORT, DRAIN);
 }
 
+/* Unloading must give all memory back, also in the middle of a sentence, and speech must work after loading again. */
+static bool test_unloading(void)
+{
+    enum { INTERNAL = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT };
+    p4_tts_stats_t whole, again;
+    size_t internal = 0, psram = 0;
+    if (!speak(SHORT, DRAIN)) {
+        return false;
+    }
+    p4_tts_stats(&whole);
+    for (int ms = 0; ms <= 1500; ms += 250) {
+        p4_tts_start(LONG);
+        vTaskDelay(pdMS_TO_TICKS(ms));
+        int64_t t = esp_timer_get_time();
+        p4_tts_deinit();
+        int took = (int)((esp_timer_get_time() - t) / 1000);
+        size_t internal_now = heap_caps_get_free_size(INTERNAL), psram_now = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
+        printf("unloaded %4d ms into a text, in %d ms: internal %u, psram %u free\n", ms, took, (unsigned)internal_now,
+               (unsigned)psram_now);
+        if (p4_tts_start(SHORT) || p4_tts_state() != P4_TTS_IDLE) {     /* nothing is there to speak it */
+            return false;
+        }
+        p4_tts_deinit();        /* twice does no harm */
+        internal = internal ? internal : internal_now;
+        psram = psram ? psram : psram_now;
+        if (internal_now != internal || psram_now != psram) {
+            return false;
+        }
+        if (p4_tts_init(P4_TTS_ENGINE) != ESP_OK || !speak(SHORT, DRAIN)) {
+            return false;
+        }
+        p4_tts_stats(&again);
+        if (again.audio_ms != whole.audio_ms) {
+            return false;
+        }
+    }
+    return true;
+}
+
 static bool test_requests(void)
 {
-    return test_replacing() && test_streaming();
+    return test_replacing() && test_streaming() && test_unloading();
 }
 
 static bool run(char *line)

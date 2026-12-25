@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 (2026-12-25)
+
+- `p4_tts_deinit()` gives all memory back, and `p4_tts_init()` can follow. An `init` that fails leaves nothing behind either
+
 ## 0.1.0 (2026-12-25)
 
 - English (Leokani) and Japanese (chibi-yomi and chibi-tts), one per build, chosen in menuconfig

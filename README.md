@@ -37,14 +37,14 @@ and [uv](https://docs.astral.sh/uv/). The example plays through the speaker of a
 ESP32-P4-WIFI6-Touch-LCD-4.3; for another board, replace its `components/speaker`.
 
 ```sh
-idf.py create-project-from-example "fpt/p4_tts^0.1.0:hello_tts"
+idf.py create-project-from-example "fpt/p4_tts^0.1.1:hello_tts"
 cd hello_tts
 idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.english" build     # or sdkconfig.japanese
 uv run managed_components/fpt__p4_tts/tools/models.py flash --port PORT      # downloads the models, once
 idf.py -p PORT flash monitor
 ```
 
-In your own project: `idf.py add-dependency "fpt/p4_tts^0.1.0"`, then see the
+In your own project: `idf.py add-dependency "fpt/p4_tts^0.1.1"`, then see the
 [component's README](components/p4_tts/README.md) for partitions, settings and API.
 
 ## Measured
@@ -102,7 +102,7 @@ Everything between text and PCM happens in one task of its own, with a worker on
 
 ### Adding a language
 
-An engine is one struct of functions ([engine.h](components/p4_tts/src/engine.h)): load the models, find the first piece
+An engine is one struct of functions ([engine.h](components/p4_tts/src/engine.h)): load and unload the models, find the first piece
 of a text that can be spoken, speak it, and foretell how long the next pieces will take. It hands PCM of 24 kHz
 to a sink. The queue, the scheduler, cancelling, fragments, statistics and the application's API then work as they are.
 Besides the engine it takes an entry in `Kconfig`, `CMakeLists.txt`, `p4_tts.h` and `tools/models.py`.

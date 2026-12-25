@@ -76,6 +76,21 @@ esp_err_t chibi_port_esp_init(int worker_priority)
                ? ESP_OK : ESP_ERR_NO_MEM;
 }
 
+void chibi_port_esp_deinit(void)
+{
+    if (s_worker) {
+        while (eTaskGetState(s_worker) != eBlocked) {       /* it may still be on its way back to waiting */
+            vTaskDelay(1);
+        }
+        vTaskDelete(s_worker);
+        s_worker = NULL;
+    }
+    if (s_done) {
+        vSemaphoreDelete(s_done);
+        s_done = NULL;
+    }
+}
+
 const chibi_port_t *chibi_port_esp(void)
 {
     return &s_port;

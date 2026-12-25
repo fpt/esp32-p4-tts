@@ -53,6 +53,7 @@ static uint32_t s_speaking;
 static int64_t s_synth_us, s_wait_us, s_busy_us, s_samples;
 static text_t s_pending;            /* the text to speak */
 static bool s_first, s_failed;
+static volatile bool s_stop;        /* set by p4_tts_deinit() */
 
 static void lock(void) { xSemaphoreTake(s_lock, portMAX_DELAY); }
 static void unlock(void) { xSemaphoreGive(s_lock); }
@@ -295,24 +296,68 @@ static void synth_task(void *arg)
     for (bool open = false;;) {
         /* While text may come: also look whether it has settled */
         ulTaskNotifyTake(pdTRUE, open ? pdMS_TO_TICKS(CONFIG_P4_TTS_SETTLE_MS / 2) : portMAX_DELAY);
+        if (s_stop) {
+            vTaskSuspend(NULL);     /* p4_tts_deinit() deletes it */
+        }
         open = work();
     }
+}
+
+/* What init() took, or the part of it that it got. The task is gone, or never was. */
+static void release(void)
+{
+    s_engine->deinit();
+    s_engine = NULL;
+    heap_caps_free(s_ring.buf);
+    s_ring = (lk_stream){ 0 };
+    if (s_lock) {
+        vSemaphoreDelete(s_lock);
+        s_lock = NULL;
+    }
+}
+
+static esp_err_t start(void)
+{
+    uint32_t samples = CONFIG_P4_TTS_RING_SECONDS * P4_TTS_RATE;
+    int16_t *ring = heap_caps_malloc(samples * sizeof *ring, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    lk_stream_init(&s_ring, ring, samples, P4_TTS_RATE);
+    s_ring.xrt_est = CONFIG_P4_TTS_INITIAL_SPEED / 100.f;
+    s_lock = xSemaphoreCreateMutex();
+    ESP_RETURN_ON_FALSE(ring && s_lock, ESP_ERR_NO_MEM, TAG, "out of memory");
+    ESP_RETURN_ON_ERROR(s_engine->init(), TAG, "%s", s_engine->name);
+    s_stop = false;
+    ESP_RETURN_ON_FALSE(xTaskCreatePinnedToCore(synth_task, "p4_tts", 8192, NULL, CONFIG_P4_TTS_TASK_PRIORITY,
+                                                &s_task, 1) == pdPASS, ESP_ERR_NO_MEM, TAG, "task");
+    return ESP_OK;
 }
 
 esp_err_t p4_tts_init(const p4_tts_engine_t *engine)
 {
     ESP_RETURN_ON_FALSE(!s_task && engine, ESP_ERR_INVALID_STATE, TAG, "already started, or no engine");
     s_engine = engine;
-    uint32_t samples = CONFIG_P4_TTS_RING_SECONDS * P4_TTS_RATE;
-    int16_t *ring = heap_caps_malloc(samples * sizeof *ring, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    s_lock = xSemaphoreCreateMutex();
-    ESP_RETURN_ON_FALSE(ring && s_lock, ESP_ERR_NO_MEM, TAG, "out of memory");
-    lk_stream_init(&s_ring, ring, samples, P4_TTS_RATE);
-    s_ring.xrt_est = CONFIG_P4_TTS_INITIAL_SPEED / 100.f;
-    ESP_RETURN_ON_ERROR(engine->init(), TAG, "%s", engine->name);
-    ESP_RETURN_ON_FALSE(xTaskCreatePinnedToCore(synth_task, "p4_tts", 8192, NULL, CONFIG_P4_TTS_TASK_PRIORITY,
-                                                &s_task, 1) == pdPASS, ESP_ERR_NO_MEM, TAG, "task");
-    return ESP_OK;
+    esp_err_t err = start();
+    if (err != ESP_OK) {
+        s_task = NULL;
+        release();
+    }
+    return err;
+}
+
+void p4_tts_deinit(void)
+{
+    if (!s_task) {
+        return;
+    }
+    p4_tts_cancel();                /* the engine then leaves what it is making */
+    s_stop = true;
+    xTaskNotifyGive(s_task);
+    while (eTaskGetState(s_task) != eSuspended) {
+        vTaskDelay(1);
+    }
+    vTaskDelete(s_task);
+    s_task = NULL;
+    text_drop(&s_pending, s_pending.size);
+    release();
 }
 
 bool p4_tts_open(void)

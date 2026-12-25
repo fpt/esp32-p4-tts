@@ -23,6 +23,7 @@ typedef struct {
 struct p4_tts_engine {
     const char *name;
     esp_err_t (*init)(void);                        /* loads the models */
+    void (*deinit)(void);                           /* releases all of it, also after an init() that failed */
     /* The bytes of the first piece that can be spoken of a text that is still being written, or 0 if it takes more to know:
      * the end of a word, a number or a sentence. `first`: of a request. `settled`: nothing has come for a while, so a
      * mark at the end is the end. */

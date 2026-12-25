@@ -35,13 +35,13 @@ All measured in a program that does nothing else, with the settings under [Speed
 In your project:
 
 ```sh
-idf.py add-dependency "fpt/p4_tts^0.1.0"
+idf.py add-dependency "fpt/p4_tts^0.1.1"
 ```
 
 The first build then puts the component in `managed_components/fpt__p4_tts`. Or start from the example:
 
 ```sh
-idf.py create-project-from-example "fpt/p4_tts^0.1.0:hello_tts"
+idf.py create-project-from-example "fpt/p4_tts^0.1.1:hello_tts"
 ```
 
 To work with a copy of your own, put it in `components/p4_tts` of your project, **in a folder of that name**, since ESP-IDF
@@ -50,7 +50,7 @@ names the component after it. Or refer to it in `main/idf_component.yml`:
 ```yaml
 dependencies:
   fpt/p4_tts:
-    version: "^0.1.0"
+    version: "^0.1.1"
     override_path: "/path/to/p4_tts"
 ```
 
@@ -119,7 +119,8 @@ keep that out of your repository. Only the first run needs the network, the boar
 
 | | |
 |---|---|
-| `p4_tts_init(P4_TTS_ENGINE)` | Loads the models, 1 s in English and 2 s in Japanese. Once |
+| `p4_tts_init(P4_TTS_ENGINE)` | Loads the models: 1 s in English, 2 s in Japanese |
+| `p4_tts_deinit()` | Stops, and gives all memory back, in 0.25 s at most. `init` can follow |
 | `p4_tts_start(text)` | Speaks a whole text, instead of what was being spoken |
 | `p4_tts_open()`, `p4_tts_append(part)`, `p4_tts_finish()` | The same for a text that is still being written. Fragments may end anywhere, even inside a character |
 | `p4_tts_read(buf, len)` | Speech that is ready, as 16-bit little-endian mono at `P4_TTS_RATE` (24000). 0 if there is none |
@@ -127,7 +128,7 @@ keep that out of your repository. Only the first run needs the network, the boar
 | `p4_tts_cancel()` | Stops. No old audio comes out afterwards |
 | `p4_tts_stats(&stats)` | Times and gaps of the last request |
 
-- After `init`, nothing blocks. Call all functions from one task.
+- Only `init` and `deinit` block. Call all functions from one task.
 - Read faster than you play, as an I2S driver that blocks does by itself. 10 s of speech are buffered in PSRAM.
 - `p4_tts_append()` returns false when 16 KB of text are waiting: give the same fragment again later.
 - A sentence is spoken when more text follows it, or 0.3 s later. It isn't cut at "Dr." or in "3.5".

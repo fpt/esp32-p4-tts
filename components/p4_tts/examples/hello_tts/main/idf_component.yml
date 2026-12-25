@@ -1,6 +1,6 @@
 dependencies:
   fpt/p4_tts:
-    version: "^0.1.0"
+    version: "^0.1.1"
     # The component this example came with. If you copy the example elsewhere, remove this line, to get the component
     # from the ESP Component Registry.
     override_path: "../../../"

@@ -72,7 +72,7 @@ static bool cancelled(void)
     return s_sink && s_sink->dropped();
 }
 
-static esp_err_t load(void)
+static esp_err_t init(void)
 {
     ESP_RETURN_ON_ERROR(chibi_port_esp_init(CONFIG_P4_TTS_TASK_PRIORITY), TAG, "worker");
     chibi_port_esp_keep_internal(CONFIG_P4_TTS_KEEP_INTERNAL_KB * 1024);
@@ -95,18 +95,17 @@ static esp_err_t load(void)
     return ESP_OK;
 }
 
-static esp_err_t init(void)
+static void deinit(void)
 {
-    esp_err_t err = load();
-    if (err != ESP_OK) {
-        chibi_tts_close(s_voice);
-        chibi_yomi_close(s_reader);
-        s_voice = NULL;
-        s_reader = NULL;
-        model_unload(&s_voice_blob);
-        model_unload(&s_reader_blob);
-    }
-    return err;
+    chibi_tts_close(s_voice);
+    chibi_yomi_close(s_reader);
+    s_voice = NULL;
+    s_reader = NULL;
+    heap_caps_free(s_pcm);
+    s_pcm = NULL;
+    model_unload(&s_voice_blob);
+    model_unload(&s_reader_blob);
+    chibi_port_esp_deinit();
 }
 
 /* False when the request was dropped */
@@ -163,5 +162,6 @@ static esp_err_t speak(const char *text, const engine_sink_t *sink)
 }
 
 const p4_tts_engine_t p4_tts_japanese = {
-    .name = "Japanese", .init = init, .complete = complete, .speak = speak, .expect = expect,
+    .name = "Japanese", .init = init,
+    .deinit = deinit, .complete = complete, .speak = speak, .expect = expect,
 };

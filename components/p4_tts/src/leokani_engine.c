@@ -9,6 +9,7 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "leokani_release.h"
 #include "model_store.h"
 #include "p4_tts.h"
 #include "sdkconfig.h"
@@ -59,6 +60,27 @@ static esp_err_t load(void)
     return ESP_OK;
 }
 
+static void deinit(void)
+{
+    if (s_synth) {
+        lk_synth_free(s_synth);
+        s_synth = NULL;
+    }
+    leokani_release();
+    if (s_model) {
+        lk_model_close(s_model);
+        s_model = NULL;
+    }
+    if (s_text) {
+        lk_text_close(s_text);
+        s_text = NULL;
+    }
+    heap_caps_free(s_pcm);
+    s_pcm = NULL;
+    model_unload(&s_voice_blob);
+    model_unload(&s_text_blob);
+}
+
 static esp_err_t init(void)
 {
     /* Once the main internal RAM is used up, the heap gives out LP RAM, which the engine's SIMD loads can't
@@ -66,22 +88,6 @@ static esp_err_t init(void)
     void *lp_ram = heap_caps_malloc(heap_caps_get_largest_free_block(MALLOC_CAP_RTCRAM), MALLOC_CAP_RTCRAM);
     esp_err_t err = load();
     heap_caps_free(lp_ram);
-    if (err != ESP_OK) {        /* the engine keeps its own few buffers */
-        if (s_synth) {
-            lk_synth_free(s_synth);
-            s_synth = NULL;
-        }
-        if (s_model) {
-            lk_model_close(s_model);
-            s_model = NULL;
-        }
-        if (s_text) {
-            lk_text_close(s_text);
-            s_text = NULL;
-        }
-        model_unload(&s_voice_blob);
-        model_unload(&s_text_blob);
-    }
     return err;
 }
 
@@ -133,4 +139,6 @@ static esp_err_t speak(const char *text, const engine_sink_t *sink)
     return request.err;
 }
 
-const p4_tts_engine_t p4_tts_english = { .name = "English", .init = init, .complete = english_complete, .speak = speak };
+const p4_tts_engine_t p4_tts_english = {
+    .name = "English", .init = init, .deinit = deinit, .complete = english_complete, .speak = speak,
+};

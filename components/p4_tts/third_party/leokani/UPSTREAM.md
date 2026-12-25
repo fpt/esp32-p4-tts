@@ -5,7 +5,8 @@ The code of the `leokani` component of https://github.com/Milliwatt-Labs/leokani
 
 - Version 1.1.1, commit `7057432b7cc2b2da8299887d5abaddcf1edb1202`, folder `components/leokani`
 - Local changes: none. `src/`, `LICENSE` and `NOTICE.md` are byte for byte upstream's. Its build files are left out:
-  `CMakeLists.txt` of p4_tts builds the sources.
+  `CMakeLists.txt` of p4_tts builds the sources, `lk_eng_p4_linear.c` through `src/leokani_release.c`, which adds the
+  release of its memory: check the static variables there when updating.
 
 It is included because upstream isn't on the ESP Component Registry, and a component there can't depend on a Git
 repository.

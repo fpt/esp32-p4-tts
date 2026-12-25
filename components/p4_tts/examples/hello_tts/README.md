@@ -4,7 +4,7 @@ Speaks four texts through the speaker of a Waveshare ESP32-P4-WIFI6-Touch-LCD-4.
 flash): a greeting, one with numbers, one that arrives in fragments, and one that is interrupted by the next.
 
 ```sh
-idf.py create-project-from-example "fpt/p4_tts^0.1.0:hello_tts"
+idf.py create-project-from-example "fpt/p4_tts^0.1.1:hello_tts"
 cd hello_tts
 idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.english" build     # or sdkconfig.japanese
 uv run managed_components/fpt__p4_tts/tools/models.py flash --port PORT      # downloads the models, once

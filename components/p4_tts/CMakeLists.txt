@@ -10,7 +10,7 @@ if(CONFIG_P4_TTS_LANGUAGE_JAPANESE)
 else()
     list(APPEND srcs src/leokani_engine.c src/english_text.c ${leokani}/text/lk_text.c
                      ${leokani}/lk_eng_model.c ${leokani}/lk_eng_ops.c ${leokani}/lk_eng_synth.c ${leokani}/lk_eng_fft_c.c
-                     ${leokani}/lk_eng_p4_dot.c ${leokani}/lk_eng_p4_linear.c)
+                     ${leokani}/lk_eng_p4_dot.c src/leokani_release.c)     # it includes lk_eng_p4_linear.c
     set(assembly ${leokani}/lk_eng_p4_asm.S)
 endif()
 if(chibi)
