@@ -106,6 +106,11 @@ void nn_end(nn_t *nn)
     nn->port = NULL;
 }
 
+chibi_err_t nn_failure(const chibi_port_t *port)
+{
+    return port->cancelled && port->cancelled() ? CHIBI_CANCELLED : CHIBI_NO_MEMORY;
+}
+
 void nn_normalize(const norm_t *norm, const float *x, float *y)
 {
     int width = norm->width;
@@ -303,6 +308,9 @@ bool nn_attention(nn_t *nn, const attention_t *a, const norm_t *norm, float *x, 
                   const rotary_t *rotary, const norm_t *after_norm, float *after)
 {
     const chibi_port_t *port = nn->port;
+    if (port->cancelled && port->cancelled()) {
+        return false;
+    }
     int channels = nn->channels, heads = nn->heads;
     m = memory ? m : n;
     job_t l = { .nn = nn, .a = a, .norm = norm, .after_norm = after_norm, .rotary = rotary, .memory = memory, .x = x,

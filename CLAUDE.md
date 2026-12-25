@@ -3,9 +3,9 @@
 On-device English + Japanese TTS for the ESP32-P4, to be plugged into `../muse-gadget-sdk` as a
 `muse_tts.h` provider. README.md has the approach, model sizes, roadmap and licences.
 
-**Status (2026-12-25): English (steps 1 and 2) and Japanese from text (steps 3 and 4) work, as two apps.**
-Next is step 5: the user wants to examine both engines side by side to decide the structure, and only then
-move to Muse. Update this line and the Measurements table as steps land.
+**Status (2026-12-25): English and Japanese work side by side in one app, as an experiment (step 5).**
+`docs/CONCEPT.md` has the intended design, which the code doesn't follow yet: one language per instance, chosen by the
+application, and a scheduler that starts playback when the next audio will be in time. Muse (step 6) comes after. Update this line and the Measurements table as steps land.
 
 ## Decisions
 
@@ -19,8 +19,12 @@ move to Muse. Update this line and the Measurements table as steps land.
 - **Japanese: `chibi-runtime`'s `crates/{core,tts,yomi}` ported to C** in `components/chibi`. Its SIMD is
   wasm-only, so on RISC-V it would run scalar code. Our own file format (`tools/chibi_file.py`): int8 with a
   scale a row, made from the published float checkpoints by `tools/convert_chibi_{tts,yomi}.py`.
-- **Two apps**: `main/` (English, `p4_tts`) and `japanese/` (chibi alone). They share `components/{console,
-  speaker,model_store}`.
+- **One runtime, `components/p4_tts`**: one synthesis task and ring, `language.c` splits the text, and
+  `leokani_engine.c` or `chibi_engine.c` speaks each part (`engine.h`). `main/` is its app; `japanese/` is chibi alone,
+  for its development. They share `components/{console,speaker,model_store}`.
+- **Levels:** chibi is 9 dB louder than Leokani; `CONFIG_P4_TTS_JAPANESE_GAIN` 35% makes them equal (-23.5 dBFS).
+- **Gaps:** a short sentence can end before the next is ready (0.1-0.5 s of silence). Now it plays at once.
+  `docs/CONCEPT.md` wants a brief wait, or a longer opening, instead.
 - **ESP-IDF v6.0.3**, because the SDK supports nothing else. Don't build against 5.5.
 
 ## Rules
@@ -97,6 +101,8 @@ the user's fork. `components/openai_tts` is the working example to copy: Kconfig
 - The 8-bit voice is faster than the 4-bit one on the P4.
 
 **Our chibi port** (`components/chibi/src`)
+- `chibi_port_t.cancelled` is asked before each layer: a dropped request delays the next by 0.1 s at most.
+- `CONFIG_P4_TTS_KEEP_INTERNAL_KB` (64) limits how much internal RAM it takes; without it, 11 KB were left.
 - `chibi_nn` is shared by the voice and the reader. Scratch memory is in internal RAM only while a network runs.
 - `chibi_yomi_next()` reads a sentence (at most 96 characters at once, else cut at a comma), then gives it out in
   pieces cut at pauses, of at least 16 symbols. The pieces decide the time to first audio.
@@ -167,7 +173,7 @@ It uses up to 240 KB of internal RAM if there is any and falls back to PSRAM. PS
 Japanese from text: chibi-yomi and chibi-tts int8, same settings, the 6 texts of `bench` (10-54 characters, 30 s of
 speech). × real time includes reading. No gaps between the parts in `bench`, but
 「こんばんは。今日はどんな一日でしたか？」 starts after 0.6 s and then has a gap of 285 ms: the first part is too short to
-cover making the second. To fix in step 5: hold a short first part back, as Leokani's ring does.
+cover making the second.
 
 | L2 | Internal RAM free before / after init | × real time | Reading | First audio |
 |---|---|---:|---:|---:|
@@ -181,3 +187,17 @@ English: "× real time" is the voice model alone. The text step normally adds 25
 96 KB it takes 0.3-1.9 s, probably because its buffers land in PSRAM.
 
 PSRAM: about 10.4 MB, including the 7.4 MB voice and a 10 s ring.
+
+**Both in one app** (`make bench`, text step included, 64 KB kept free by chibi):
+
+| L2 | Internal RAM free before / after init / least | English | Japanese | Mixed |
+|---|---|---:|---:|---:|
+| 256 KB | 420 / 97 / 40 KB | 1.27 | 1.48 | 1.40 |
+| 128 KB | 551 / 171 / 74 KB | 1.27 | 1.42 | 1.36 |
+| 128 KB | 256 / 62 / 13 KB | | | 1.32 |
+| 128 KB | 160 / 64 / 15 KB | | | 1.32 |
+| 128 KB | 128 / 58 / 9 KB | | | 1.28 |
+
+These counts include 31 KB of LP RAM. Loading takes 3.1 s. PSRAM: 25.9 MB (million bytes) idle and 27.6 at most, of 33.2 free
+before. Muse's app image on this board is 3.1 MB and also runs from PSRAM. First audio: English 0.14-0.75 s, Japanese
+1.0-2.4 s, as apart.

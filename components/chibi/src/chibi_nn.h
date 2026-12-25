@@ -71,6 +71,9 @@ typedef struct {
     float *cos, *sin;           /* rotary positions, [rows, width / 2] */
 } rotary_t;
 
+/* A layer returns false without memory, or when the caller cancelled: this is which. */
+chibi_err_t nn_failure(const chibi_port_t *port);
+
 /* x[n, channels] += attention(norm(x)) over itself or over memory[m, channels]. `rotary` may be NULL. With `after`, also
  * after = after_norm(x). */
 bool nn_attention(nn_t *nn, const attention_t *a, const norm_t *norm, float *x, int n, const float *memory, int m,

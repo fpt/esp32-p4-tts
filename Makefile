@@ -1,5 +1,5 @@
 # Development app for the runtime. `make help` lists the targets.
-#   APP=ja   the Japanese app in japanese/ (default en, the English one here); they replace each other on the board
+#   APP=ja   the app of the Japanese engine alone, in japanese/ (default: both languages); they replace each other on the board
 #   L2=256   the L2 cache size Leokani recommends (default 128, the SDK's); each has its own build directory
 
 IDF   ?= $(HOME)/esp/esp-idf-v6
@@ -51,6 +51,7 @@ check: ## Compare the Japanese engine with PyTorch on this computer
 	uv run components/chibi/test/check_tts.py models/chibi-tts-q8.bin models/reference/tts --min-snr 30
 	uv run components/chibi/test/check_yomi.py models/chibi-yomi-q8.bin models/reference/yomi --allow 1
 	uv run components/chibi/test/check_queue.py models/chibi-yomi-q8.bin
+	uv run components/p4_tts/test/check_language.py
 
 clean: ## Remove the build directories
 	rm -rf build-*

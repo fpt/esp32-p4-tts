@@ -27,6 +27,7 @@ typedef struct {
      * time. Returns when all are done. */
     void (*parallel)(void (*job)(void *arg, int worker, int i), void *arg, int n);
     int64_t (*now_us)(void);    /* NULL: no profile */
+    bool (*cancelled)(void);    /* NULL: never. Asked before each layer; true ends the call with CHIBI_CANCELLED. */
 } chibi_port_t;
 
 typedef struct {
@@ -35,15 +36,17 @@ typedef struct {
     float pitch_shift;          /* natural log of a factor */
     float pitch_range;          /* 0 (monotone) to 3 */
     uint32_t seed;
+    float gain;                 /* of the samples, 0 to 1 */
 } chibi_tts_options_t;
 
-#define CHIBI_TTS_DEFAULTS { .voice = 0, .speed = 1, .pitch_shift = 0, .pitch_range = 1, .seed = 0 }
+#define CHIBI_TTS_DEFAULTS { .voice = 0, .speed = 1, .pitch_shift = 0, .pitch_range = 1, .seed = 0, .gain = 1 }
 
 typedef enum {
     CHIBI_OK = 0,
     CHIBI_BAD_FILE = -1,
     CHIBI_NO_MEMORY = -2,
     CHIBI_BAD_INPUT = -3,       /* an id, a pitch value or an option out of range, or too long an utterance */
+    CHIBI_CANCELLED = -4,
 } chibi_err_t;
 
 /* Microseconds, over the utterance */

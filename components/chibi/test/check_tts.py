@@ -25,7 +25,7 @@ from host import aligned, snr
 
 class Options(C.Structure):
     _fields_ = [("voice", C.c_int), ("speed", C.c_float), ("pitch_shift", C.c_float), ("pitch_range", C.c_float),
-                ("seed", C.c_uint32)]
+                ("seed", C.c_uint32), ("gain", C.c_float)]
 
 
 class Debug(C.Structure):
@@ -75,7 +75,7 @@ def main():
                       durations=want["durations"].ctypes.data, own_durations=own.ctypes.data,
                       **{n: a.ctypes.data for n, a in got.items()})
         lib.chibi_tts_set_debug(tts, C.byref(debug))
-        options = Options(meta["voice_index"], meta["speed"], meta["pitch_shift"], meta["pitch_range"], meta["seed"])
+        options = Options(meta["voice_index"], meta["speed"], meta["pitch_shift"], meta["pitch_range"], meta["seed"], 1)
         pcm = np.zeros(frames * 256, np.int16)
 
         def speak():

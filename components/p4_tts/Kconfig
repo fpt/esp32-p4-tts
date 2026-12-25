@@ -8,6 +8,21 @@ menu "p4_tts"
             Automatic takes up to 128 KB, leaving at least 64 KB of the largest
             free block. Set it where other code needs the internal RAM.
 
+    config P4_TTS_JAPANESE_GAIN
+        int "Volume of the Japanese voice (%)"
+        range 1 100
+        default 35
+        help
+            35 is as loud as the English voice. chibi is 9 dB louder by itself.
+
+    config P4_TTS_KEEP_INTERNAL_KB
+        int "Internal RAM the Japanese engine leaves free (KB)"
+        range 0 400
+        default 64
+        help
+            While it speaks, it takes internal RAM for its buffers down to this
+            much and puts the others in PSRAM, which is a little slower.
+
     config P4_TTS_RING_SECONDS
         int "Seconds of speech buffered in PSRAM"
         range 2 60
@@ -22,7 +37,7 @@ menu "p4_tts"
             gaps. After the first one the measured speed is used.
 
     config P4_TTS_TASK_PRIORITY
-        int "Priority of the synthesis task (core 1) and Leokani's worker (core 0)"
+        int "Priority of the synthesis task (core 1) and the engines' workers (core 0)"
         range 1 20
         default 2
 

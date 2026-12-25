@@ -47,6 +47,7 @@ struct chibi_tts {
     /* The utterance */
     float *harmonic_out, *noise_out, *f0;
     int frames, put;
+    float gain;
     chibi_tts_profile_t profile;
     chibi_tts_debug_t debug;
 };
@@ -465,6 +466,7 @@ static chibi_err_t networks(chibi_tts_t *t, work_t *w, const uint8_t *ids, const
     };
     start = now(t);
     vocoder_begin(t->vocoder, &in);
+    t->gain = o->gain;
     t->profile.vocoder = now(t) - start;
     return CHIBI_OK;
 }
@@ -475,7 +477,7 @@ int chibi_tts_begin(chibi_tts_t *t, const uint8_t *ids, const uint8_t *pitch, in
     memset(&t->profile, 0, sizeof t->profile);
     if (n < 1 || n > (int)t->c->max_tokens || o->voice < 0 || o->voice >= t->n_voices ||
         !(o->speed >= 0.25f && o->speed <= 4.f) || !(o->pitch_range >= 0 && o->pitch_range <= 3.f) ||
-        !(fabsf(o->pitch_shift) <= 4.f)) {
+        !(fabsf(o->pitch_shift) <= 4.f) || !(o->gain >= 0 && o->gain <= 1.f)) {
         return CHIBI_BAD_INPUT;
     }
     for (int i = 0; i < n; i++) {
@@ -497,7 +499,7 @@ int chibi_tts_begin(chibi_tts_t *t, const uint8_t *ids, const uint8_t *pitch, in
     }
     if (err != CHIBI_OK) {
         drop_utterance(t);
-        return err;
+        return err == CHIBI_NO_MEMORY ? nn_failure(t->port) : err;
     }
     return t->frames;
 }
@@ -513,7 +515,7 @@ int chibi_tts_step(chibi_tts_t *t, int16_t *pcm, int frames)
             memcpy(t->debug.audio + t->put * CHIBI_TTS_HOP, out, sizeof out);
         }
         for (int i = 0; i < CHIBI_TTS_HOP; i++) {
-            *pcm++ = (int16_t)nearest(clampf(out[i] * 32767.f, -32768.f, 32767.f));
+            *pcm++ = (int16_t)nearest(clampf(out[i] * t->gain * 32767.f, -32768.f, 32767.f));
         }
         t->put++;
     }

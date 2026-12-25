@@ -12,6 +12,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
+#include "language.h"
 #include "sdkconfig.h"
 
 static const char *TAG = "p4_tts";
@@ -30,6 +31,8 @@ static uint32_t s_underruns0;
 /* The task's own */
 static uint32_t s_speaking;
 static int64_t s_synth_us, s_wait_us, s_samples;
+static int64_t s_played_us;         /* when the sentences so far will have been played */
+static uint32_t s_waiting;          /* samples of a sentence the ring still holds back */
 
 static void lock(void) { xSemaphoreTake(s_lock, portMAX_DELAY); }
 static void unlock(void) { xSemaphoreGive(s_lock); }
@@ -39,12 +42,27 @@ static uint32_t since_start_ms(void)
     return (uint32_t)((esp_timer_get_time() - s_started_us) / 1000);
 }
 
+/* Once the ring lets go of a sentence: how long a listener has waited for it since the one before */
+static void count_gap(void)
+{
+    if (s_waiting && s_ring.sent_released) {
+        int64_t now = esp_timer_get_time();
+        if (now > s_played_us) {
+            s_stats.gap_ms += s_played_us ? (now - s_played_us) / 1000 : 0;
+            s_played_us = now;
+        }
+        s_played_us += (int64_t)s_waiting * 1000000 / P4_TTS_RATE;
+        s_waiting = 0;
+    }
+}
+
 static bool sink_begin(uint32_t samples)
 {
     lock();
     bool ours = s_speaking == s_request;
     if (ours) {
         lk_stream_sentence_begin(&s_ring, samples);
+        s_waiting = samples;
     }
     unlock();
     return ours;
@@ -60,6 +78,7 @@ static bool sink_write(const int16_t *pcm, uint32_t n)
                 s_stats.first_pcm_ms = since_start_ms();
             }
             at += lk_stream_write(&s_ring, pcm + at, n - at);
+            count_gap();
         }
         unlock();
         if (!ours) {
@@ -82,12 +101,39 @@ static bool sink_end(int64_t synth_us)
     bool ours = s_speaking == s_request;
     if (ours) {
         lk_stream_sentence_end(&s_ring, synth_us / 1e6);
+        count_gap();
     }
     unlock();
     return ours;
 }
 
-static const engine_sink_t s_sink = { .begin = sink_begin, .write = sink_write, .end = sink_end };
+static bool sink_dropped(void)
+{
+    lock();
+    bool ours = s_speaking == s_request;
+    unlock();
+    return !ours;
+}
+
+static const engine_sink_t s_sink = {
+    .begin = sink_begin, .write = sink_write, .end = sink_end, .dropped = sink_dropped,
+};
+
+/* Each stretch in one language to its engine */
+static esp_err_t speak(char *text)
+{
+    esp_err_t err = ESP_OK;
+    language_t language;
+    size_t n;
+    while (err == ESP_OK && !sink_dropped() && (n = language_run(text, &language)) > 0) {
+        char next = text[n];
+        text[n] = 0;
+        err = language == LANGUAGE_JAPANESE ? chibi_engine_speak(text, &s_sink) : leokani_engine_speak(text, &s_sink);
+        text[n] = next;
+        text += n;
+    }
+    return err;
+}
 
 static void synth_task(void *arg)
 {
@@ -104,9 +150,10 @@ static void synth_task(void *arg)
         }
         unlock();
         if (text) {
-            s_synth_us = s_wait_us = s_samples = 0;
+            s_synth_us = s_wait_us = s_samples = s_played_us = 0;
+            s_waiting = 0;
             int64_t t = esp_timer_get_time();
-            esp_err_t err = leokani_engine_speak(text, &s_sink);
+            esp_err_t err = speak(text);
             int64_t total_us = esp_timer_get_time() - t;
             free(text);
             lock();
@@ -130,7 +177,9 @@ esp_err_t p4_tts_init(void)
     ESP_RETURN_ON_FALSE(ring && s_lock, ESP_ERR_NO_MEM, TAG, "out of memory");
     lk_stream_init(&s_ring, ring, samples, P4_TTS_RATE);
     s_ring.xrt_est = CONFIG_P4_TTS_INITIAL_SPEED / 100.f;
+    /* Leokani first: it is slower without internal RAM, while chibi takes for each sentence what there is. */
     ESP_RETURN_ON_ERROR(leokani_engine_init(), TAG, "Leokani");
+    ESP_RETURN_ON_ERROR(chibi_engine_init(), TAG, "chibi");
     ESP_RETURN_ON_FALSE(xTaskCreatePinnedToCore(synth_task, "p4_tts", 8192, NULL, CONFIG_P4_TTS_TASK_PRIORITY,
                                                 &s_task, 1) == pdPASS, ESP_ERR_NO_MEM, TAG, "task");
     return ESP_OK;

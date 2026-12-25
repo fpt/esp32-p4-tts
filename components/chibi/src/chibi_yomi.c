@@ -424,7 +424,7 @@ static int read_prepared(chibi_yomi_t *y, const uint32_t *text, int n, uint8_t *
         y->port->free(all[i]);
     }
     y->profile.total += now(y) - start;
-    return count;
+    return count == CHIBI_NO_MEMORY ? nn_failure(y->port) : count;
 }
 
 /* ---- Text to utterances ---- */

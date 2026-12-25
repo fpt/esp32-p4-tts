@@ -7,9 +7,10 @@ The goal is to replace the cloud speech in
 [muse-gadget-sdk](https://github.com/facebookincubator/muse-gadget-sdk)'s P4 build with this
 runtime, so that a Muse gadget speaks its replies locally.
 
-> **Status: both languages work on the board**, from text to speech: English at 1.30× real time (the voice
-> alone) and Japanese at 1.44× (reading included). They are separate apps for now. All speeds here are measured
-> on our board.
+> **Status: both languages work side by side** in one app, also within one text: English at 1.27× real time and
+> Japanese at 1.42×, from text to speech. All speeds here are measured on our board. Not in Muse yet.
+> The intended design, [docs/CONCEPT.md](docs/CONCEPT.md), has one language per build or instance: both at once is
+> an experiment to measure the limits.
 
 ## Approach
 
@@ -21,7 +22,7 @@ single API.
 | Voice model | [Leokani-tts 7M](https://huggingface.co/milliwattlabs/leokani-tts-7M), 8-bit | [chibi-tts](https://github.com/simulacra-inc/chibi-tts) (4.5M) |
 | Text front end | Leokani G2P, as `leokani-text.bin` | [chibi-yomi](https://github.com/simulacra-inc/chibi-yomi) (10.3M) |
 | Code for the P4 | Exists: [leokani-esp-idf](https://github.com/Milliwatt-Labs/leokani-esp-idf), C with P4 SIMD | Voice: `components/chibi`, our C port of [chibi-runtime](https://github.com/simulacra-inc/chibi-runtime) (Rust) with P4 SIMD. Text: `components/chibi` too |
-| Speed on a P4 | 1.30× real time | 1.44× with reading, 1.51× the voice alone |
+| Speed on a P4 | 1.27× real time, 1.30× the voice alone | 1.42× real time |
 | Output | 24 kHz mono, streamed in steps | 24 kHz mono, an utterance at a time: a sentence, or its part up to a pause |
 
 ```
@@ -31,8 +32,10 @@ text ─► split into sentences,                           ├─► PCM ring �
             └─ Japanese ─► chibi-yomi ───► chibi-tts ───┘
 ```
 
-A sentence with any kana or kanji goes to the Japanese engine, which also reads English words
-inside it as katakana. Everything else goes to the English one.
+A sentence with any kana, kanji or Japanese punctuation goes to the Japanese engine, which also reads English
+words inside it as katakana. One with two or more words in Latin letters goes to the English one. Others ("OK.",
+"12:30") go with the sentences around them. Only one engine works at a time, so they share the cores, the
+synthesis task and the ring.
 
 ## Use
 
@@ -41,7 +44,7 @@ Needs ESP-IDF v6.0.3 in `~/esp/esp-idf-v6` and [uv](https://docs.astral.sh/uv/).
 ```sh
 make models     # download the models and write them to the board over USB: once, a few minutes
 make flash      # build and flash the development app
-make say TEXT="Hello there."
+make say TEXT="Good morning! おはようございます。"
 make bench      # speed, silently
 make dump TEXT="Hello there."   # save the speech as out/dump-0.wav
 make test       # cancelling and replacing requests
@@ -50,7 +53,7 @@ make test       # cancelling and replacing requests
 The models have their own flash partitions, so flashing the app leaves them alone. Reading them from
 a microSD card is planned.
 
-Japanese has its own app, which replaces the English one on the board:
+The Japanese engine also has an app of its own for its development, which replaces the other on the board:
 
 ```sh
 make flash APP=ja
@@ -67,9 +70,13 @@ speaks) and `japanese/` its app.
 
 ## Will it fit?
 
-**PSRAM: yes, by file size.** All the model files together are smaller than the P4's 32 MB. The
-SDK's app, frame buffers and working memory share that space, so the real headroom still has to be
-measured.
+**PSRAM: alone yes, with Muse probably not as it is.** With both languages loaded, the runtime holds 25.9 of the
+33.2 million bytes that are free in our app, and 27.6 while speaking. Muse's own program takes about 3 million
+of the rest, before its frame buffers and network buffers. Ways to need less, not tried yet: chibi in int4 (about
+5.8 million), and keeping the tables and embeddings that are read rarely in flash (1 to 2 million).
+
+**Internal RAM: probably.** The two run with 160 KB free before they start, at 1.32× on mixed text, and with
+128 KB at 1.28×. What Muse leaves free is not measured yet.
 
 **Flash: not without a decision.** The SDK's partition table fills the first 16 MB of the board's
 32 MB, and both languages together need more than the 16 MB (16.8 million bytes) left:
@@ -102,8 +109,8 @@ is 0.6-2.4 s, and after a very short first sentence the next one can be late (0.
 2. ~~**One API**~~: `start` / `read` / `state` / `cancel`, matching the SDK's `muse_tts.h`.
 3. ~~**Japanese voice**~~: chibi-tts in C, checked on the host against PyTorch, 1.51× real time.
 4. ~~**Japanese text**~~: chibi-yomi in C. In int8 it reads 123 of 124 test sentences exactly as the original does.
-5. **Both languages** side by side in one app: internal RAM and speed together, language
-   routing, and the flash layout.
+5. **Both languages** side by side: ~~one app, language routing, speed and internal RAM together~~. Open: less
+   PSRAM, and the flash layout or microSD.
 6. **Muse.** Register the runtime as the SDK's TTS provider in place of `openai_tts`, and test it
    alongside the display, Wi-Fi and wake word.
 

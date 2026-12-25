@@ -63,7 +63,7 @@ def header():
     for name, ids, pitch, meta in rows:
         lines += [f'    {{ "{name}", {len(ids)},', f"      {{ {', '.join(map(str, ids))} }},",
                   f"      {{ {', '.join(map(str, pitch))} }},",
-                  f"      {{ {meta['voice_index']}, {meta['speed']}f, {meta['pitch_shift']}f, {meta['pitch_range']}f, 0 }} }},"]
+                  f"      {{ {meta['voice_index']}, {meta['speed']}f, {meta['pitch_shift']}f, {meta['pitch_range']}f, 0, 1.0f }} }},"]
     return "\n".join([*lines, "};", ""])
 
 

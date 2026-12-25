@@ -18,10 +18,14 @@ static struct {
     atomic_int next;
 } s_work;
 
+static size_t s_keep;
+
 static void *esp_alloc(size_t size, bool fast)
 {
     /* MALLOC_CAP_SIMD leaves out LP RAM, which the SIMD loads can't read. */
-    void *p = fast ? heap_caps_aligned_alloc(16, size, MALLOC_CAP_INTERNAL | MALLOC_CAP_SIMD) : NULL;
+    const uint32_t internal = MALLOC_CAP_INTERNAL | MALLOC_CAP_SIMD;
+    fast = fast && (!s_keep || heap_caps_get_free_size(internal) >= size + s_keep);
+    void *p = fast ? heap_caps_aligned_alloc(16, size, internal) : NULL;
     return p ? p : heap_caps_aligned_alloc(16, size, MALLOC_CAP_SPIRAM);
 }
 
@@ -75,6 +79,11 @@ esp_err_t chibi_port_esp_init(int worker_priority)
 const chibi_port_t *chibi_port_esp(void)
 {
     return &s_port;
+}
+
+void chibi_port_esp_keep_internal(size_t bytes)
+{
+    s_keep = bytes;
 }
 
 int chibi_port_esp_selftest(void)
