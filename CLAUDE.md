@@ -83,9 +83,10 @@ chibi's own app, `L2=256` for the other cache variant. Each has its own build di
 - Don't change a pyserial port's timeout while data arrives: the CH34x driver drops bytes.
 - Models: `components/p4_tts/tools/models.py` pins revision and SHA-256, and must run from the package alone (`uv run`).
   Partitions that already match are skipped.
-- Before a release: `make pack`, unpack `dist/*.tgz` outside the repository **into a folder named `p4_tts`** (ESP-IDF names
-  the component after it), build `examples/hello_tts` there in both languages and look for the other engine in the map.
-  Then `compote component upload --namespace fpt --name p4_tts --dry-run` in `components/p4_tts`, and tag `v<version>`.
+- **CI** (`.github/workflows/ci.yml`, every push and pull request): the package, the example built from it in both languages for
+  chips from v3.0 on and before, the development apps, `make check` on Linux. No board: speed and audio are tested here.
+- **Releases:** the skill `.claude/skills/release`. A pushed tag `v<version>` publishes (`release.yml`), without a token: the
+  Registry trusts the GitHub environment `registry`. The version stands in several files: `tools/check_version.py`.
 - `sdkconfig.defaults` here and in `hello_tts` should agree, but for the console.
 - After adding a component dependency, run the first build alone: two at once clash fetching it.
 

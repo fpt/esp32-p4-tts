@@ -1,0 +1,109 @@
+# Publishes the component when a tag like v0.1.2 is pushed. Test on a board first: .claude/skills/release/SKILL.md.
+#
+# There is no Registry token. The Registry trusts this repository's environment "registry" (a "trusted uploader" of
+# fpt/p4_tts). A version that is published can't be changed.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: The tag is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: The tag is the component's version
+        run: uv run tools/check_version.py --tag "$GITHUB_REF_NAME"
+
+  ci:
+    name: CI
+    needs: version
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Publish
+    needs: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: registry
+      url: https://components.espressif.com/components/fpt/p4_tts
+    permissions:
+      contents: read
+      id-token: write       # tells the Registry which workflow this is
+    steps:
+      - uses: actions/checkout@v7
+      - uses: espressif/upload-components-ci-action@2ce17d73e35473317c1419dbd4f007aacb593040 # v2.2.1
+        with:
+          components: "p4_tts: components/p4_tts"
+          namespace: fpt
+
+  published:
+    name: From the Registry (${{ matrix.language }})
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    container: espressif/idf:v6.0.3
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [english, japanese]
+    steps:
+      - name: Wait until it is listed
+        run: |
+          for _ in $(seq 60); do
+            if curl -fsS https://components-file.espressif.com/components/fpt/p4_tts.json | grep -qF "\"${GITHUB_REF_NAME#v}\""; then
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::not listed after 15 minutes"
+          exit 1
+      - name: Build the example as a user would
+        env:
+          LANGUAGE: ${{ matrix.language }}
+        run: |
+          . "$IDF_PATH/export.sh" > /dev/null
+          idf.py create-project-from-example "fpt/p4_tts==${GITHUB_REF_NAME#v}:hello_tts"
+          cd hello_tts
+          idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.$LANGUAGE" build
+          grep -x "version: ${GITHUB_REF_NAME#v}" managed_components/fpt__p4_tts/idf_component.yml
+
+  notes:
+    name: GitHub release
+    needs: published
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          uv run tools/check_version.py --tag "$GITHUB_REF_NAME" --notes > notes.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "p4_tts ${GITHUB_REF_NAME#v}" --notes-file notes.md

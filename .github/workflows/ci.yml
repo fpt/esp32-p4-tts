@@ -1,0 +1,139 @@
+# Everything that can be checked without a board. The release workflow runs it too.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  package:
+    name: Package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      COMPOTE: uvx --from idf-component-manager==3.1.3 compote    # as in ESP-IDF v6.0.3
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: The version is the same everywhere
+        run: uv run tools/check_version.py
+      - name: Pack
+        run: |
+          $COMPOTE manifest lint components/p4_tts
+          $COMPOTE component pack --project-dir components/p4_tts --name p4_tts --dest-dir "$PWD/dist"
+      - name: The Registry would take it
+        run: |
+          $COMPOTE component upload --project-dir components/p4_tts --namespace fpt --name p4_tts \
+            --archive "$(ls "$PWD"/dist/p4_tts_*.tgz)" --dry-run
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: dist/p4_tts_*.tgz
+          if-no-files-found: error
+
+  example:
+    name: Example (${{ matrix.language }}, ${{ matrix.chip }})
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container: espressif/idf:v6.0.3
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [english, japanese]
+        chip: [v3, before_v3]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: repository
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+      - name: Build it from the package alone
+        env:
+          LANGUAGE: ${{ matrix.language }}
+          CHIP: ${{ matrix.chip }}
+        run: |
+          mkdir p4_tts && tar xzf p4_tts_*.tgz -C p4_tts      # ESP-IDF names the component after the folder
+          defaults="sdkconfig.defaults;sdkconfig.$LANGUAGE"
+          if [ "$CHIP" = before_v3 ]; then
+            defaults="$defaults;$PWD/repository/.github/sdkconfig.before_v3"
+          fi
+          . "$IDF_PATH/export.sh" > /dev/null
+          cd p4_tts/examples/hello_tts
+          idf.py -DSDKCONFIG_DEFAULTS="$defaults" build
+      - name: It has the settings and only the engine asked for
+        env:
+          LANGUAGE: ${{ matrix.language }}
+          CHIP: ${{ matrix.chip }}
+        run: |
+          cd p4_tts/examples/hello_tts
+          grep -x "CONFIG_P4_TTS_LANGUAGE_${LANGUAGE^^}=y" sdkconfig
+          if [ "$CHIP" = before_v3 ]; then
+            grep -x 'CONFIG_ESP_REV_MAX_FULL=199' sdkconfig && grep -x 'CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ=360' sdkconfig
+          else
+            grep -x 'CONFIG_ESP_REV_MAX_FULL=399' sdkconfig && grep -x 'CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ=400' sdkconfig
+          fi
+          count() { grep -c "$1" build/hello_tts.map || true; }
+          english=$(count lk_eng) japanese=$(count chibi_yomi)
+          echo "symbols: English $english, Japanese $japanese"
+          if [ "$LANGUAGE" = english ]; then
+            [ "$english" -gt 0 ] && [ "$japanese" -eq 0 ]
+          else
+            [ "$japanese" -gt 0 ] && [ "$english" -eq 0 ]
+          fi
+
+  apps:
+    name: Development app (${{ matrix.app }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container: espressif/idf:v6.0.3
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [en, ja, chibi]
+    steps:
+      - uses: actions/checkout@v7
+      - run: make build IDF="$IDF_PATH" APP="$APP"
+        env:
+          APP: ${{ matrix.app }}
+
+  host:
+    name: Host checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false       # PyTorch is several GB, and only needed when the references change
+      - name: Models and PyTorch's results
+        id: references
+        uses: actions/cache@v6
+        with:
+          path: |
+            models/chibi-tts-small
+            models/chibi-yomi
+            models/leokani-text.bin
+            models/reference
+          key: references-${{ hashFiles('tools/chibi_reference.py', 'tools/chibi_yomi_extras.py', 'tests/sentences.txt', 'components/p4_tts/tools/models.py') }}
+      - name: The cached results are newer than the sentences
+        if: steps.references.outputs.cache-hit == 'true'
+        run: touch models/reference/yomi/extras.json
+      - run: make check

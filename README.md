@@ -116,6 +116,9 @@ Besides the engine it takes an entry in `Kconfig`, `CMakeLists.txt`, `p4_tts.h` 
 Japanese). `make check` compares the Japanese port with the original's PyTorch results and tests the scheduler, on your
 computer. `make pack` makes the component's archive.
 
+GitHub Actions does all that needs no board on every push and pull request, and publishes a version when its tag is pushed:
+see [how to release](.claude/skills/release/SKILL.md).
+
 | | |
 |---|---|
 | `components/p4_tts` | The component, all that a project needs |
