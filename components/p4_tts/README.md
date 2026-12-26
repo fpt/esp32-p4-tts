@@ -66,13 +66,13 @@ If you try one of the untested ones, please [tell us](https://github.com/fpt/esp
 In your project:
 
 ```sh
-idf.py add-dependency "fpt/p4_tts^0.1.3"
+idf.py add-dependency "fpt/p4_tts^0.1.4"
 ```
 
 The first build then puts the component in `managed_components/fpt__p4_tts`. Or start from the example:
 
 ```sh
-idf.py create-project-from-example "fpt/p4_tts^0.1.3:hello_tts"
+idf.py create-project-from-example "fpt/p4_tts^0.1.4:hello_tts"
 ```
 
 To work with a copy of your own, put it in `components/p4_tts` of your project, **in a folder of that name**, since ESP-IDF
@@ -81,7 +81,7 @@ names the component after it. Or refer to it in `main/idf_component.yml`:
 ```yaml
 dependencies:
   fpt/p4_tts:
-    version: "^0.1.3"
+    version: "^0.1.4"
     override_path: "/path/to/p4_tts"
 ```
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.4 (2026-12-26)
+
+- Japanese: fewer and shorter pauses between phrases, above all where a display or other tasks share the cores. The start is
+  held back by what the coming phrases really take: the load is known from the first phrase on, and numbers and long
+  sentences are no longer underestimated. Speech may start some tenths of a second later for it, within
+  `CONFIG_P4_TTS_LONGEST_HOLD_MS` as before
+
 ## 0.1.3 (2026-12-25)
 
 - The Japanese voice can be chosen in menuconfig: `yamato`, as before, or `mio`. The models on the board stay the same

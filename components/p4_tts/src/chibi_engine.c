@@ -15,7 +15,7 @@
 #define SYMBOL_US 62000.f       /* of speech: this voice speaks more slowly */
 #else
 #define VOICE 0
-#define SYMBOL_US 52000.f       /* of speech */
+#define SYMBOL_US 54000.f       /* of speech */
 #endif
 #define STEP_FRAMES 16          /* 170 ms a step */
 #define SPEAKING_BYTES (2300u << 10)    /* PSRAM a long phrase takes while it is made: 2.06 million, and 2.28 with mio */
@@ -28,35 +28,52 @@ static chibi_port_t s_port;
 static const engine_sink_t *s_sink;
 static int16_t *s_pcm;
 
-/* What to expect, in microseconds. At first what our board needs with nothing else to do (CLAUDE.md, Measurements);
- * s_load then follows what the work takes in this application. */
-#define READ_US 17500.f         /* a character */
-#define SENTENCE_US 30000.f     /* a sentence to read, besides */
-#define EDGES_US 400000.f       /* of silence around an utterance */
+/* What to expect, in microseconds: what our board needs with nothing else to do (CLAUDE.md, Measurements), times what the
+ * work takes longer in this application. Reading suffers more from other tasks than the voice does. */
+#define EDGES_US 420000.f       /* of silence around an utterance */
 #define LATE 1.08f              /* a little too long a wait is better than a gap */
 #define AHEAD_MAX 8
-static float s_load = 1;        /* the time work takes, relative to that */
-static bool s_load_known;       /* measured at least once, since the start of the program */
+typedef struct {
+    float times;                /* 0: not measured since the start of the program */
+} load_t;
+static load_t s_reading, s_voicing;
+
+static float load(const load_t *l)
+{
+    return l->times ? l->times : 1;
+}
+
+/* The first measurement counts whole: it comes before anything plays, and a slow start from 1 left gaps. */
+static void load_measured(load_t *l, float times)
+{
+    l->times += (l->times ? 0.3f : 1) * (times - l->times);
+}
+
+/* A sentence of this many characters */
+static float read_us(int characters)
+{
+    return 48000.f + (15100.f + 75.f * characters) * characters;
+}
 
 /* The networks for this much speech: attention makes long utterances cost more. */
 static float networks_us(float audio_us)
 {
-    return audio_us * (0.42f + 0.032e-6f * audio_us);
+    return audio_us * (0.391f + 0.0356e-6f * audio_us);
 }
 
 static float vocoder_us(float audio_us)
 {
-    return audio_us * 0.095f;
+    return audio_us * 0.096f;
 }
 
 static int units(const chibi_yomi_ahead_t *ahead, int n, speech_unit_t *next)
 {
     for (int i = 0; i < n; i++) {
         float audio_us = EDGES_US + SYMBOL_US * ahead[i].symbols;
-        float read_us = ahead[i].characters ? SENTENCE_US + READ_US * ahead[i].characters : 0;
+        float reading_us = ahead[i].characters ? load(&s_reading) * read_us(ahead[i].characters) : 0;
         next[i] = (speech_unit_t){
-            .first_us = (uint32_t)(LATE * s_load * (read_us + networks_us(audio_us))),
-            .rest_us = (uint32_t)(s_load * vocoder_us(audio_us)),
+            .first_us = (uint32_t)(LATE * (reading_us + load(&s_voicing) * networks_us(audio_us))),
+            .rest_us = (uint32_t)(load(&s_voicing) * vocoder_us(audio_us)),
             .audio_us = (uint32_t)audio_us,
         };
     }
@@ -138,13 +155,12 @@ static bool speak_utterance(const uint8_t *ids, const uint8_t *pitch, int n, esp
         return false;
     }
     float audio_us = frames * (CHIBI_TTS_HOP * 1e6f / CHIBI_TTS_RATE);
-    /* The first phrase tells the load of this application before anything plays: a slow start from 1 left gaps */
-    s_load += (s_load_known ? 0.3f : 1) * (synth_us / networks_us(audio_us) - s_load);
-    s_load_known = true;
+    load_measured(&s_voicing, synth_us / networks_us(audio_us));
     speech_unit_t next[AHEAD_MAX];
     chibi_yomi_ahead_t ahead[AHEAD_MAX];
     int expected = units(ahead, chibi_yomi_ahead(s_reader, ahead, AHEAD_MAX), next);
-    if (!s_sink->begin((uint32_t)frames * CHIBI_TTS_HOP, (uint32_t)(s_load * vocoder_us(audio_us)), next, expected)) {
+    if (!s_sink->begin((uint32_t)frames * CHIBI_TTS_HOP, (uint32_t)(load(&s_voicing) * vocoder_us(audio_us)), next,
+                       expected)) {
         return false;
     }
     for (;;) {
@@ -165,8 +181,15 @@ static esp_err_t speak(const char *text, const engine_sink_t *sink)
     uint8_t ids[CHIBI_YOMI_MAX], pitch[CHIBI_YOMI_MAX];
     esp_err_t err = ESP_OK;
     s_sink = sink;
+    chibi_yomi_ahead_t sentence = { 0 };
+    chibi_yomi_guess(s_reader, text, &sentence, 1);
     int n = chibi_yomi_start(s_reader, text);
+    int64_t t = esp_timer_get_time();
     while (n == CHIBI_OK && (n = chibi_yomi_next(s_reader, ids, pitch)) > 0) {
+        if (sentence.characters) {      /* the first utterance: the sentence was read for it */
+            load_measured(&s_reading, (esp_timer_get_time() - t) / read_us(sentence.characters));
+            sentence.characters = 0;
+        }
         n = speak_utterance(ids, pitch, n, &err) ? CHIBI_OK : CHIBI_CANCELLED;
     }
     s_sink = NULL;

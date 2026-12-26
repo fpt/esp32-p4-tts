@@ -40,14 +40,14 @@ ESP32-P4-WIFI6-Touch-LCD-4.3; for another board, replace its `components/speaker
 settings, and nobody has run it on one yet. See [Tested hardware](components/p4_tts/README.md#tested-hardware).
 
 ```sh
-idf.py create-project-from-example "fpt/p4_tts^0.1.3:hello_tts"
+idf.py create-project-from-example "fpt/p4_tts^0.1.4:hello_tts"
 cd hello_tts
 idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.english" build     # or sdkconfig.japanese
 uv run managed_components/fpt__p4_tts/tools/models.py flash --port PORT      # downloads the models, once
 idf.py -p PORT flash monitor
 ```
 
-In your own project: `idf.py add-dependency "fpt/p4_tts^0.1.3"`, then see the
+In your own project: `idf.py add-dependency "fpt/p4_tts^0.1.4"`, then see the
 [component's README](components/p4_tts/README.md) for partitions, settings and API.
 
 ## Measured

@@ -94,6 +94,30 @@ static void print_stats(const char *text, sink_t sink)
     }
 }
 
+/* Takes this much of core 1 from the engine, as an application's display would: a "frame" every 33 ms that copies PSRAM */
+static volatile int s_load_percent;
+
+static void load_task(void *unused)
+{
+    enum { FRAME_MS = 33, BYTES = 64 * 1024 };
+    uint8_t *pixels = heap_caps_malloc(2 * BYTES, MALLOC_CAP_SPIRAM);
+    for (TickType_t next = xTaskGetTickCount();;) {
+        int64_t end = esp_timer_get_time() + FRAME_MS * 10 * s_load_percent;
+        while (pixels && esp_timer_get_time() < end) {
+            memcpy(pixels, pixels + BYTES, BYTES);
+        }
+        vTaskDelayUntil(&next, pdMS_TO_TICKS(FRAME_MS));
+    }
+}
+
+static bool load(int percent)
+{
+    static TaskHandle_t task;
+    s_load_percent = percent;
+    return percent >= 0 && percent <= 90 &&
+           (task || xTaskCreatePinnedToCore(load_task, "load", 3072, NULL, 5, &task, 1) == pdPASS);
+}
+
 /* With a rate, as if the texts were being written. */
 static bool bench(int rate, sink_t sink)
 {
@@ -283,6 +307,14 @@ static bool run(char *line)
     if (strcmp(line, "dump") == 0) {
         return dump(arg);
     }
+    if (strcmp(line, "time") == 0) {
+        bool ok = speak(arg, DRAIN);
+        print_stats(arg, DRAIN);
+        return ok;
+    }
+    if (strcmp(line, "load") == 0) {
+        return load(atoi(arg));
+    }
     if (strcmp(line, "leave") == 0) {
         char *psram_mb = strchr(arg, ' ');
         console_leave(atoi(arg), psram_mb ? atoi(psram_mb) : 0);
@@ -300,7 +332,7 @@ static bool run(char *line)
     if (strcmp(line, "test") == 0) {
         return test_requests();
     }
-    printf("say <text> | stream <text> | bench [stream] [play] | dump <text> | volume <0-100> | leave <KB> [<MB of PSRAM>] | mem | test\n");
+    printf("say <text> | time <text> | load <percent> | stream <text> | bench [stream] [play] | dump <text> | volume <0-100> | leave <KB> [<MB of PSRAM>] | mem | test\n");
     return false;
 }
 

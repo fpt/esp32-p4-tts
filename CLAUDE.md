@@ -3,7 +3,7 @@
 The ESP-IDF component `p4_tts` (`components/p4_tts`, `fpt/p4_tts` on the ESP Component Registry): offline
 English or Japanese TTS for the ESP32-P4. README.md introduces it, the component's README.md is its manual.
 
-**Status (2026-12-25): English and Japanese work, one per build, from whole texts or fragments; 0.1.3
+**Status (2026-12-26): English and Japanese work, one per build, from whole texts or fragments; 0.1.4
 published.** A published version can't be changed: fixes need a new one.
 `docs/CONCEPT.md` is the user's design: follow it. Update this line and the Measurements table as steps land.
 
@@ -36,7 +36,7 @@ published.** A published version can't be changed: fixes need a new one.
 - **Levels:** chibi is 9 dB louder than Leokani; `CONFIG_P4_TTS_JAPANESE_GAIN` 35% makes them equal (-23.5 dBFS).
 - **Gaps:** `schedule.c` holds the first audio back until the rest will be in time, by what the engine expects to make
   (`chibi_yomi_ahead()` and the cost model in `chibi_engine.c`, which adapts to the load: all the way with the first
-  phrase, then 30% a phrase). At most 1.5 s (`CONFIG_P4_TTS_LONGEST_HOLD_MS`): a longer wait seemed worse than a gap
+  phrase, then 30% a phrase; reading apart from the voice, since other tasks slow it more). At most 1.5 s (`CONFIG_P4_TTS_LONGEST_HOLD_MS`): a longer wait seemed worse than a gap
   between sentences.
 - **Streaming text:** `complete()` of an engine gives the first piece that can be spoken; `p4_tts.c` hands pieces to
   `speak()` one at a time, also for whole texts. `english_text.c` copies the rule of `chunks()` in Leokani's `lk_text.c`:
@@ -81,7 +81,8 @@ chibi's own app, `L2=256` for the other cache variant. Each has its own build di
 - After changing `partitions.csv` or adding files that CMake looked for, delete the build directory.
 - `uv run tools/board.py <port> "<command>" ...` resets the board, runs console commands of
   `main/main.c` and exits 1 on failure. `leave <KB> [<MB>]` restarts with only that much internal RAM free,
-  as in a larger application, and as if the chip had only so many MB of PSRAM.
+  as in a larger application, and as if the chip had only so many MB of PSRAM. `load <percent>` takes that much of core 1,
+  as a display would, and `time <text>` measures a text silently.
 - One program at a time can use the port. The console runs at 921600 baud.
 - Don't change a pyserial port's timeout while data arrives: the CH34x driver drops bytes.
 - Models: `components/p4_tts/tools/models.py` pins revision and SHA-256, and must run from the package alone (`uv run`).
@@ -208,6 +209,10 @@ Written at 40 characters a second (`bench stream`; Japanese, English 160 a secon
 
 **mio** (`make bench`, 2026-12-25): 1.44× (yamato 1.41×), 51.9 s of speech for the same texts (46.8 s), 2.28 MB of PSRAM while speaking
 (2.06), first audio mostly 0-0.4 s later, and gaps of 1.0-1.1 s instead of 0.6-0.7 s in the last two texts.
+
+**On a busy board** (Japanese, yamato, `load 25`, holds of up to 3 s, 2026-12-26), three texts of 7, 9 and 18 s that aren't in
+`bench`: 1.14, 1.13 and 1.05×; gaps 0, 0 and 0.05 s, held 0.75, 0.78 and 3.0 s. Before the costs were measured again: gaps
+0.09, 0.15 and 0.52 s, and up to 0.37 s without load. Under this load reading takes 1.35× as long and the voice 1.26×.
 
 **As on other chips** (`make bench`, same board, 2026-12-25):
 
