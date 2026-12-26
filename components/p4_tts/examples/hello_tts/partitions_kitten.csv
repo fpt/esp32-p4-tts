@@ -1,0 +1,7 @@
+# For the languages of Kitten TTS (German, Spanish, French, Italian), which share the partition: one of them is on the board.
+# Fits 16 MB of flash.
+# Name,     Type, SubType, Offset,    Size
+nvs,        data, nvs,     0xa000,    0x5000
+phy_init,   data, phy,     0xf000,    0x1000
+factory,    app,  factory, 0x10000,   0x2F0000
+kitten,     data, 0x44,    0x300000,  0xA00000

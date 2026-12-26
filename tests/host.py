@@ -1,4 +1,4 @@
-"""Builds the Japanese engine for the host, for the checks beside it."""
+"""Builds the plain C engines for the host, for the checks beside it."""
 import ctypes as C
 import subprocess
 import tempfile
@@ -7,24 +7,37 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent / "components/p4_tts/chibi"
+ROOTS = [HERE.parent / "components/p4_tts" / name for name in ("chibi", "kitten")]
 _folder = tempfile.TemporaryDirectory()
 
 
-def build(fast=False):
+def compile_engines(fast=False):
     """fast: the products without the sanitizer, which keeps the compiler from using SIMD"""
-    library, kernels = Path(_folder.name) / f"chibi{fast}.so", ROOT / "src/chibi_kernels.c"
-    flags = ["-std=gnu11", "-g", "-Wall", "-Wextra", "-Werror", "-Wno-sign-compare", "-fPIC", "-I", ROOT / "include",
-             "-I", ROOT / "src"]
+    library = Path(_folder.name) / f"engines{fast}.so"
+    flags = ["-std=gnu11", "-g", "-Wall", "-Wextra", "-Werror", "-Wno-sign-compare", "-fPIC"]
+    flags += [f"-I{root / folder}" for root in ROOTS for folder in ("include", "src")]
     check = ["-O2", "-fsanitize=undefined", "-fno-sanitize-recover=undefined"]
-    subprocess.run(["cc", *flags, *(["-O3"] if fast else check), "-c", kernels, "-o", f"{library}.o"], check=True)
-    sources = [HERE / "host_port.c", *sorted(set((ROOT / "src").glob("*.c")) - {kernels})]
-    subprocess.run(["cc", *flags, *check, "-shared", "-o", library, *sources, f"{library}.o", "-lm"], check=True)
+    jobs = []
+    for source in [HERE / "host_port.c", *(f for root in ROOTS for f in sorted((root / "src").glob("*.c")))]:
+        out = Path(_folder.name) / f"{source.stem}{fast}.o"
+        options = ["-O3"] if fast and source.stem.endswith("_kernels") else check
+        jobs.append((out, subprocess.Popen(["cc", *flags, *options, "-c", source, "-o", out])))
+    if any([job.wait() for _, job in jobs]):
+        raise SystemExit("the engines don't compile")
+    subprocess.run(["cc", *check, "-shared", "-o", library, *(out for out, _ in jobs), "-lm"], check=True)
+    return library
+
+
+def load(library):
     lib = C.CDLL(str(library))
-    for name in ("host_open_tts", "host_open_yomi"):
+    for name in ("host_open_tts", "host_open_yomi", "host_open_kitten"):
         getattr(lib, name).restype = C.c_void_p
         getattr(lib, name).argtypes = [C.c_void_p, C.c_size_t]
     return lib
+
+
+def build(fast=False):
+    return load(compile_engines(fast))
 
 
 def aligned(data):

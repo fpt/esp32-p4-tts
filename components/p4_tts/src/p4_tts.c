@@ -326,7 +326,7 @@ static esp_err_t start(void)
     ESP_RETURN_ON_FALSE(ring && s_lock, ESP_ERR_NO_MEM, TAG, "out of memory");
     ESP_RETURN_ON_ERROR(s_engine->init(), TAG, "%s", s_engine->name);
     s_stop = false;
-    ESP_RETURN_ON_FALSE(xTaskCreatePinnedToCore(synth_task, "p4_tts", 8192, NULL, CONFIG_P4_TTS_TASK_PRIORITY,
+    ESP_RETURN_ON_FALSE(xTaskCreatePinnedToCore(synth_task, "p4_tts", CONFIG_P4_TTS_STACK_KB * 1024, NULL, CONFIG_P4_TTS_TASK_PRIORITY,
                                                 &s_task, 1) == pdPASS, ESP_ERR_NO_MEM, TAG, "task");
     return ESP_OK;
 }

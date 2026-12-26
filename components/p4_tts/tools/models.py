@@ -6,7 +6,7 @@
 
     uv run models.py flash --build build --port PORT     # after idf.py build
     uv run models.py verify --build build --port PORT    # whether the board holds them
-    uv run models.py fetch english|japanese              # only download (and convert), into ./models
+    uv run models.py fetch LANGUAGE                      # only download (and convert), into ./models
 
 The language comes from the project's configuration and the addresses from its partition table, both in the build
 directory. Downloads are pinned by revision and SHA-256; once they are there, no network is needed.
@@ -27,6 +27,7 @@ from pathlib import Path
 
 import convert_chibi_tts
 import convert_chibi_yomi
+import convert_kitten
 
 MODELS = Path.cwd() / "models"      # --models
 HUB = "https://huggingface.co/{repo}/resolve/{revision}/{path}"
@@ -45,6 +46,30 @@ CHIBI_YOMI_FILES = {
     "words.tsv": "81fe65501b38d1428b8b23b721163d4cd80a2add9789f30fa1b66f799c0e5c3e",
 }
 
+KITTEN = ("KittenML/kitten-tts-2-pico", "a5632deac7d92f6178db814d933eba746a97f2dc")
+KITTEN_FILES = {
+    "config.json": "1600abd72549d49eca909e12778e3562a7999f2aa90686072952f48a427a63b2",
+    "vocab.json": "f96ba7baac25095152c28d9d23bca33685cd7411aad802f9fb1c9a3d2b06d046",
+}
+KITTEN_LANGUAGES = {        # its code, and the files it has besides
+    "german": ("de", {
+        "kitten_tts_2_pico_de.safetensors": "f4d760d4a9a419847ef364a8add13b1136fb27cd6183ecf6430e456c8c6de748",
+        "voices_de.npz": "fc4c7a8548f54e0378aa0d5e1b134a4d13ae9142b095edb2340248dc99a0398f",
+    }),
+    "spanish": ("es", {
+        "kitten_tts_2_pico_es.safetensors": "da50b6a13bdc3180090681eabb3a971887f6158f9207211921cca3be0d0aacdf",
+        "voices_es.npz": "832e908c27bc7f8e63dbd96e2a9b15c8e45c7c67b9fe2aff27435887ea2e7c07",
+    }),
+    "french": ("fr", {
+        "kitten_tts_2_pico_fr.safetensors": "c33ef596048565d58f76e433894967d68d6af8c2c37d5217fdc2dc4f2f140818",
+        "voices_fr.npz": "c5bc25dbe99e0e4823ff52a51edec5bfa06071790b048a928a020e3fbbd93e34",
+    }),
+    "italian": ("it", {
+        "kitten_tts_2_pico_it.safetensors": "0f257bbbd2e9356d119e0a055ccf4db1b072f3ee7e1a91a68368e09971e90574",
+        "voices_it.npz": "a43bcb3ab0b023145645bfd86ff2df3a6d4a254f345bfde8eae49ef209475374",
+    }),
+}
+
 LEOKANI_FILES = {
     "lk_text": ("arduino/leokani-text.bin", "de212fc8018c94dc253631b69c2f94d6862c5a1142bf7f4b127351c922de193c"),
     "lk_7m": ("arduino/leokani-q8.bin", "7b6be8d6af96d33b2718d2c17bad0f5c1fe2fa36d50b5ff0e4ce2b10cd589413"),
@@ -54,6 +79,7 @@ LEOKANI_FILES = {
 PARTITIONS = {
     "english": {"lk_text": b"LKT1", "lk_7m": b"LKP1"},
     "japanese": {"ch_tts": b"CHTP", "ch_yomi": b"CHYP"},
+    **{language: {"kitten": b"KTTP"} for language in KITTEN_LANGUAGES},
 }
 MAPPED = "lk_text"                  # read in place, which works in the first 16 MB of the flash only
 MAPPED_LIMIT = 16 * 1024 * 1024
@@ -94,10 +120,28 @@ def chibi_yomi():
     return data
 
 
-def fetch(name):
+def kitten_file(language):
+    """One language, converted by convert_kitten.py. That takes a while: the result is kept, by what it was made of."""
+    folder, (code, files) = MODELS / "kitten-tts-2-pico", KITTEN_LANGUAGES[language]
+    for path, want in {**KITTEN_FILES, **files}.items():
+        download(KITTEN, path, want, folder / path)
+    tools = Path(__file__).resolve().parent
+    made_of = "".join(files.values()).encode() + b"".join((tools / name).read_bytes() for name in convert_kitten.MADE_BY)
+    file = MODELS / f"kitten-{code}-{hashlib.sha256(made_of).hexdigest()[:8]}.bin"
+    if not file.exists():
+        print(f"converting {language}: this runs the voice over some sentences, and takes up to a few minutes", flush=True)
+        part = file.with_suffix(".part")
+        part.write_bytes(convert_kitten.convert(folder, code))
+        part.replace(file)
+    return file
+
+
+def fetch(name, language):
     if name in LEOKANI_FILES:
         path, want = LEOKANI_FILES[name]
         return download(LEOKANI_7M, path, want, MODELS / Path(path).name)
+    if name == "kitten":
+        return kitten_file(language).read_bytes()
     return chibi_tts() if name == "ch_tts" else chibi_yomi()
 
 
@@ -132,7 +176,7 @@ def place(folder):
     language, partitions = built(folder)
     out = []
     for name, magic in PARTITIONS[language].items():
-        contents = image(magic, fetch(name))
+        contents = image(magic, fetch(name, language))
         if name not in partitions:
             sys.exit(f"{language} needs a data partition {name} of at least {len(contents)} bytes in the partition table")
         offset, size = partitions[name]
@@ -189,7 +233,7 @@ def main():
     if args.command != "fetch":
         sys.exit(update(args))
     for name in PARTITIONS[args.language]:
-        print(f"{name}: {len(fetch(name))} bytes")
+        print(f"{name}: {len(fetch(name, args.language))} bytes")
 
 
 if __name__ == "__main__":

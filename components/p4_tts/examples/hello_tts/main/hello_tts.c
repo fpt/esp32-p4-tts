@@ -1,5 +1,6 @@
 /* Speaks a few texts, offline, in the language chosen in menuconfig (p4_tts: text to speech > Language). */
 #include <inttypes.h>
+#include <string.h>
 
 #include "esp_check.h"
 #include "esp_log.h"
@@ -14,6 +15,14 @@
 #define LONG "午後から雨が降るかもしれないので、傘を持って出かけてください。"
 #define BYE "はい、わかりました。"
 static const char *const WRITTEN[] = { "この文は、書かれ", "ている途中から", "話し始めます。続き", "もすぐに読みます。" };
+#elif CONFIG_P4_TTS_KITTEN
+#include "phonemes.h"
+
+/* What the texts are already: a real one turns words into phonemes. */
+static bool already_phonemes(const char *text, char *ipa, size_t size, void *unused)
+{
+    return strlcpy(ipa, text, size) < size;
+}
 #else
 #define HELLO "Hi! This speech is made on the board, without a network."
 #define NUMBERS "Your flight leaves on March 14th at 7:45 AM, and the fare is 219 dollars."
@@ -85,6 +94,9 @@ static esp_err_t interrupt(void)
 
 static esp_err_t run(void)
 {
+#if CONFIG_P4_TTS_KITTEN
+    p4_tts_set_phonemizer(already_phonemes, NULL);
+#endif
     ESP_RETURN_ON_ERROR(p4_tts_init(P4_TTS_ENGINE), TAG, "no speech: are the models on the board? See README.md");
     ESP_RETURN_ON_ERROR(speaker_init(50), TAG, "no speaker");
     ESP_RETURN_ON_ERROR(say(HELLO), TAG, "hello");

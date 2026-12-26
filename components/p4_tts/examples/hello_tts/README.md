@@ -6,7 +6,7 @@ flash): a greeting, one with numbers, one that arrives in fragments, and one tha
 ```sh
 idf.py create-project-from-example "fpt/p4_tts^0.1.4:hello_tts"
 cd hello_tts
-idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.english" build     # or sdkconfig.japanese
+idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.english" build     # or japanese, german, spanish, french, italian
 uv run managed_components/fpt__p4_tts/tools/models.py flash --port PORT      # downloads the models, once
 idf.py -p PORT flash monitor
 ```
@@ -15,6 +15,10 @@ The settings are for chips from rev v3.0 on, with 32 MB of PSRAM and flash. For 
 [component's README](https://github.com/fpt/esp32-p4-tts/blob/main/components/p4_tts/README.md#tested-hardware).
 
 Within the component's own folder or repository, leave out the first two lines: `models.py` is in `../../tools` there.
+
+German, Spanish, French and Italian need a phonemizer, which this example doesn't have: its texts are phonemes already
+(`main/phonemes.h`). *Phonemes* in the component's README shows how to connect one. They have their own partition table,
+`partitions_kitten.csv`, which fits 16 MB of flash too.
 
 To change the language later, delete `sdkconfig` and `build` first, or use
 `idf.py menuconfig`; then write the other models.

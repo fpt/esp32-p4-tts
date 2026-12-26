@@ -1,8 +1,10 @@
 # Development apps for components/p4_tts. `make help` lists the targets.
 #   APP=en   the runtime in English (the default)
 #   APP=ja   the same in Japanese
+#   APP=de, es, fr, it   the same in German, Spanish, French and Italian: TEXT is phonemes
 #   APP=chibi   the Japanese engine alone, for its development, in tests/chibi_app/
-# They replace each other on the board, but share one partition table, so the models stay.
+# They replace each other on the board. en, ja and chibi share one partition table, so the models stay; de, es, fr and it
+# have another, with one model.
 #   L2=256   the L2 cache size Leokani recommends (default 128); each has its own build directory
 
 IDF   ?= $(HOME)/esp/esp-idf-v6
@@ -12,10 +14,15 @@ APP   ?= en
 BUILD := build-$(APP)-l2_$(L2)
 APP_DIR := $(if $(filter chibi,$(APP)),tests/chibi_app,.)
 DEFAULTS := sdkconfig.defaults sdkconfig.l2_$(L2) $(wildcard sdkconfig.$(APP))
-TEXT  ?= $(if $(filter en,$(APP)),Hello! This is speech made on the board.,こんにちは。この声はボードの上で作っています。)
+TEXT_en = Hello! This is speech made on the board.
+TEXT_de = hˈaloː! viː vɑːɾ dIn tˈɑːk?
+TEXT_es = ˈola! kˈe tˈal ˈa ˈiðo tu ðˈia?
+TEXT_fr = bɔ̃ʒˈuʁ ! kɔmˌɑ̃ sɛ pasˈe ta ʒuʁnˈe ?
+TEXT_it = ʧˈao! komˈɛ andˈata la tˌʊa ʤornˈata?
+TEXT  ?= $(or $(TEXT_$(APP)),こんにちは。この声はボードの上で作っています。)
 
-ifeq ($(filter en ja chibi,$(APP)),)
-$(error APP is en, ja or chibi)
+ifeq ($(filter en ja de es fr it chibi,$(APP)),)
+$(error APP is en, ja, de, es, fr, it or chibi)
 endif
 
 space := $(subst ,, )
@@ -24,10 +31,10 @@ IDF_PY = $(ACTIVATE) && idf.py -C $(APP_DIR) -B $(BUILD) -DSDKCONFIG=$(CURDIR)/$
 	-DSDKCONFIG_DEFAULTS="$(subst $(space),;,$(strip $(addprefix $(CURDIR)/,$(DEFAULTS))))"
 BOARD = uv run tools/board.py $(PORT)
 
-.PHONY: help build flash models bench say stream dump test check pack clean port
+.PHONY: help build flash models bench say stream dump test check check-kitten pack clean port
 
 help: ## List the targets
-	@awk -F ':.*## ' '/^[a-z0-9]+:.*## / { printf "  %-8s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
+	@awk -F ':.*## ' '/^[a-z0-9-]+:.*## / { printf "  %-12s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
 # An sdkconfig keeps its old values when the defaults change, so a newer default starts it afresh.
 build: ## Build the app
@@ -66,6 +73,12 @@ endif
 check: ## Compare the engines with their references on this computer, and test the scheduler
 	uv run tools/chibi_reference.py
 	@$(MAKE) --no-print-directory -j5 $(CHECKS)
+	@$(MAKE) --no-print-directory check-kitten
+
+# Each language's check uses all cores by itself.
+check-kitten: ## Compare the engine of the other four languages with the float model
+	uv run tests/check_kitten_text.py
+	for l in german spanish french italian; do uv run tests/check_kitten.py $$l || exit 1; done
 
 CHECKS := check-tts check-yomi check-queue check-schedule check-streaming
 .PHONY: $(CHECKS)

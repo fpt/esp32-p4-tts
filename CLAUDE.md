@@ -1,10 +1,12 @@
 # esp32-p4-tts — Claude context
 
 The ESP-IDF component `p4_tts` (`components/p4_tts`, `fpt/p4_tts` on the ESP Component Registry): offline
-English or Japanese TTS for the ESP32-P4. README.md introduces it, the component's README.md is its manual.
+English or Japanese TTS for the ESP32-P4, and German, Spanish, French or Italian from phonemes. README.md introduces it, the component's
+README.md is its manual.
 
 **Status (2026-12-26): English and Japanese work, one per build, from whole texts or fragments; 0.1.4
-published.** A published version can't be changed: fixes need a new one.
+published.** A published version can't be changed: fixes need a new one. German, Spanish, French and Italian (Kitten TTS 2 Pico) work
+on the board on branch `kitten-pico`; no version has them yet, and `CHANGELOG.md` doesn't mention them.
 `docs/CONCEPT.md` is the user's design: follow it. Update this line and the Measurements table as steps land.
 
 ## Decisions
@@ -29,7 +31,12 @@ published.** A published version can't be changed: fixes need a new one.
   scale a row, made from the published float checkpoints by `tools/convert_chibi_{tts,yomi}.py`.
 - **One language per build** (the user's decision). An engine is a `struct p4_tts_engine` (`engine.h`); a new language must
   not need changes in `p4_tts.c` or `schedule.c`. No language detection; both at once is in commit `aa8594d`.
-- `main/` is the development app for both languages, `tests/chibi_app/` the Japanese engine alone, `examples/hello_tts` in
+- **Kitten TTS 2 Pico, from phonemes** (`kitten/`, `src/kitten_engine.c`): it was trained on eSpeak NG's phonemes, and eSpeak is GPLv3. The user
+  decided on 2026-12-26 that it stays optional: **no eSpeak code or data here**, the application gives a function
+  (`p4_tts_set_phonemizer()`). The development app and the example take phonemes as their text.
+- **Kitten in integers:** int16 signals and int8 weights with a scale a row; int8 signals are audibly worse (the user listened). The
+  vocoder's instance norms use fixed statistics by voice and length, which the converter measures: only so can it stream.
+- `main/` is the development app for all languages, `tests/chibi_app/` the Japanese engine alone, `examples/hello_tts` in
   the component the example users get. They share its `components/speaker` and its partition table. Host tests: `tests/`.
 - **Japanese voice:** `P4_TTS_JAPANESE_VOICE`, both in one model file and equally loud. mio speaks 15% more slowly, so it has its own
   `SYMBOL_US`: with yamato's, the scheduler left gaps.
@@ -72,12 +79,15 @@ Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3, always connected; flashing it needs no p
 
 ## Commands
 
-`make help` lists them. `make build|flash|models|bench|say|stream|dump|test|check|pack`; `APP=ja` for Japanese, `APP=chibi` for
+`make help` lists them. `make build|flash|models|bench|say|stream|dump|test|check|pack`; `APP=ja` for Japanese, `APP=de|es|fr|it`, `APP=chibi` for
 chibi's own app, `L2=256` for the other cache variant. Each has its own build directory. ESP-IDF is in `~/esp/esp-idf-v6`; host tools run through `uv run`.
 
 - `make check` compares `chibi/` with PyTorch's stages on the host (`tools/chibi_reference.py`
   makes them), feeds the reader odd texts and plays the scheduler with a fake clock, all at once. Run it after every change to them,
   and `make test APP=chibi` on the board after one to a kernel.
+- `make check-kitten` (part of `check`) compares `kitten/` with `kitten_float.py` on 15 sentences a language that the converter hasn't seen,
+  and the text part with eSpeak's and the published code's results in `tests/kitten_text.json`. The converter runs again when its files change.
+- `de`, `es`, `fr` and `it` have another partition table than `en` and `ja`: changing between the two groups needs `make flash models`.
 - After changing `partitions.csv` or adding files that CMake looked for, delete the build directory.
 - `uv run tools/board.py <port> "<command>" ...` resets the board, runs console commands of
   `main/main.c` and exits 1 on failure. `leave <KB> [<MB>]` restarts with only that much internal RAM free,
@@ -122,6 +132,17 @@ chibi's own app, `L2=256` for the other cache variant. Each has its own build di
 - `MALLOC_CAP_INTERNAL | MALLOC_CAP_SIMD` never gives LP RAM: use it for SIMD buffers.
 - Compare audio by spectra: SNR falls to 30 dB from a rounding difference in the pitch.
 - `4-kyou` is a monotone test (`pitch_range` 0) and sounds flat on purpose. `6-long` has the same sentence with intonation.
+
+**Kitten** (`kitten/src`)
+- Phonemes → BERT (12 passes of one 384-wide layer), text encoder → durations at 40/s, F0 and energy at 80/s → decoder → vocoder at 800 and 4800
+  steps/s → inverse transform (n_fft 20, hop 5). `kitten_tts_begin()` runs all up to the decoder, `kitten_tts_step()` makes 40 ms.
+- `make say APP=de` and so on want phonemes; the log at debug level has the time of each network.
+- What made the vocoder faster: scratch buffers shared by the blocks of a core (they stay in the L1 cache), an even split between the
+  cores, `ups.0` by phase, half-length transforms. Tiling the convolutions for the L1 cache did nothing. Weights copied to
+  internal RAM gave 2% for 142 KB: not worth it.
+- eSpeak joins two-letter sounds only if the tie character is in the mode's bits 8 and up: `espeakPHONEMES_TIE` alone writes none.
+- The Nyquist band's imaginary part must be exactly 0, else its phase flips between -π and π.
+- Its text is cut at 197 symbols, at a comma if there is one: a sentence is made at once, so its length decides the time to first audio.
 
 **chibi**
 - chibi-tts: 192 channels; 4 encoder + 2 prosody + 5 acoustic Transformer blocks; 93.75 frames/s;
@@ -221,6 +242,22 @@ Written at 40 characters a second (`bench stream`; Japanese, English 160 a secon
 | PSRAM at 200 MHz | 1.255× (250 MHz: 1.268×) | 1.382× (1.411×) |
 | 16 MB of PSRAM (`leave 1000 16`) | 1.268×, `test` passes, 6.0 MB still free | too little: the models leave 0.28 MB, a phrase takes 2.06. `init` checks it |
 | Before rev v3.0 (360 MHz, 200 MHz) | compiles; estimate 1.13× | compiles; estimate 1.24× |
+
+**Kitten TTS 2 Pico** (`make bench APP=de` and so on, 7 texts given as phonemes, L2 128 KB, 2026-12-26), idle and with `load 25`:
+
+| | × real time | First audio | Gaps | × with `load 25` | First audio | Gaps |
+|---|---:|---:|---:|---:|---:|---:|
+| German | 1.26 | 0.4-1.5 s | 0 | 0.98 | 0.7-2.1 s | 0.08 s |
+| Spanish | 1.20 | 0.6-1.7 s | 0 | 0.93 | 0.9-2.6 s | 0 |
+| French | 1.27 | 0.5-1.6 s | 0 | 0.98 | 0.7-2.0 s | 0.05 s |
+| Italian | 1.22 | 0.7-1.5 s | 0 | 0.94 | 0.9-2.4 s | 0.05 s |
+
+A German sentence of 67 symbols, 4.0 s: BERT 0.63 s, prosody 0.40, text encoder 0.05, decoder 0.18, vocoder 2.11. PSRAM: 9.4 MB held, 11.2 at
+most; internal RAM 570 / 541 / 254 KB before / after init / least. 16 MB are enough: tested with the other 16 MB blocked, at the same speed; not tried on such a chip.
+Loading takes 1.3 s. Cancelling: 0.05 s at most. The board's
+audio is 0.03 dB from the host's by spectrum (another noise seed: 0.10); by SNR 33-37 dB, as float rounding alone moves it to 41. With load it is
+a little slower than real time, and another German run had gaps of 0.19 s: a display beside it will cause some in long texts.
+Not yet done: listening to the port, a phonemizer together with it on the board, little internal RAM, flashing `hello_tts` in these languages.
 
 **Both in one app** (commit `aa8594d`):
 

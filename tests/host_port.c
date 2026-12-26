@@ -8,12 +8,38 @@
 #include "chibi_tts.h"
 #include "chibi_yomi.h"
 #include "chibi_debug.h"
+#include "kitten_internal.h"
+#include "kitten_text.h"
+
+static size_t s_held, s_peak;
 
 static void *host_alloc(size_t size, bool fast)
 {
     (void)fast;
-    void *p = NULL;
-    return posix_memalign(&p, 16, size ? size : 1) ? NULL : p;
+    char *p = NULL;
+    if (posix_memalign((void **)&p, 16, size + 16)) {
+        return NULL;
+    }
+    *(size_t *)p = size;
+    s_held += size;
+    s_peak = s_held > s_peak ? s_held : s_peak;
+    return p + 16;
+}
+
+static void host_free(void *p)
+{
+    if (p) {
+        s_held -= *(size_t *)((char *)p - 16);
+        free((char *)p - 16);
+    }
+}
+
+/* The most bytes held since the last call */
+size_t host_peak(void)
+{
+    size_t peak = s_peak;
+    s_peak = s_held;
+    return peak;
 }
 
 static void host_parallel(void (*job)(void *, int, int), void *arg, int n)
@@ -23,7 +49,7 @@ static void host_parallel(void (*job)(void *, int, int), void *arg, int n)
     }
 }
 
-static const chibi_port_t s_port = { .alloc = host_alloc, .free = free, .parallel = host_parallel };
+static const chibi_port_t s_port = { .alloc = host_alloc, .free = host_free, .parallel = host_parallel };
 
 chibi_tts_t *host_open_tts(const void *file, size_t size)
 {
@@ -53,4 +79,20 @@ int host_sentences(const char *text, uint32_t *out, int max)
         out[2 * count++ + 1] = end;
     }
     return count;
+}
+
+kitten_tts_t *host_open_kitten(const void *file, size_t size)
+{
+    kitten_tts_t *t;
+    return kitten_tts_open(&t, file, size, &s_port) == CHIBI_OK ? t : NULL;
+}
+
+void host_debug_kitten(kitten_tts_t *t, const kitten_debug_t *debug)
+{
+    t->debug = *debug;
+}
+
+int host_kitten_symbols(const kitten_tts_t *t, const char *text, kitten_phonemizer_t phonemizer, uint8_t *symbols)
+{
+    return kitten_text_symbols(t, &s_port, text, strlen(text), phonemizer, NULL, symbols);
 }

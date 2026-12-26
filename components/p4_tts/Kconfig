@@ -6,13 +6,39 @@ menu "p4_tts: text to speech"
         help
             Only this language's engine is built, and only its models are
             needed: tools/models.py reads this choice from the build
-            directory. The API is the same for both.
+            directory. The API is the same for all, but the languages of Kitten
+            TTS need p4_tts_set_phonemizer(): see p4_tts.h.
 
         config P4_TTS_LANGUAGE_ENGLISH
             bool "English (Leokani)"
         config P4_TTS_LANGUAGE_JAPANESE
             bool "Japanese (chibi-yomi and chibi-tts)"
+        config P4_TTS_LANGUAGE_GERMAN
+            bool "German (Kitten TTS 2 Pico, needs a phonemizer)"
+        config P4_TTS_LANGUAGE_SPANISH
+            bool "Spanish (Kitten TTS 2 Pico, needs a phonemizer)"
+        config P4_TTS_LANGUAGE_FRENCH
+            bool "French (Kitten TTS 2 Pico, needs a phonemizer)"
+        config P4_TTS_LANGUAGE_ITALIAN
+            bool "Italian (Kitten TTS 2 Pico, needs a phonemizer)"
     endchoice
+
+    config P4_TTS_KITTEN
+        bool
+        default y if P4_TTS_LANGUAGE_GERMAN || P4_TTS_LANGUAGE_SPANISH || P4_TTS_LANGUAGE_FRENCH || P4_TTS_LANGUAGE_ITALIAN
+
+    config P4_TTS_KITTEN_VOICE
+        int "Voice"
+        depends on P4_TTS_KITTEN
+        range 0 3
+        default 0
+        help
+            German: 0 Anna, 1 Mia, 2 Lukas, 3 Paul.
+            Spanish: 0 Sofia, 1 Elena, 2 Pablo, 3 Mateo.
+            French: 0 Amelie, 1 Lea, 2 Theo, 3 Baptiste.
+            Italian: 0 Francesca, 1 Alessandro, 2 Giorgio, 3 Davide.
+            All four are in the same model file: changing it needs no new model
+            on the board.
 
     choice P4_TTS_JAPANESE_VOICE
         prompt "Japanese voice"
@@ -70,9 +96,17 @@ menu "p4_tts: text to speech"
         help
             35 is as loud as the English voice. chibi is 9 dB louder by itself.
 
+    config P4_TTS_KITTEN_GAIN
+        int "Volume of the voice (%)"
+        depends on P4_TTS_KITTEN
+        range 1 200
+        default 100
+        help
+            100 is as loud as the English voice, for all four voices.
+
     config P4_TTS_KEEP_INTERNAL_KB
-        int "Internal RAM the Japanese engine leaves free (KB)"
-        depends on P4_TTS_LANGUAGE_JAPANESE
+        int "Internal RAM the engine leaves free (KB)"
+        depends on P4_TTS_LANGUAGE_JAPANESE || P4_TTS_KITTEN
         range 0 400
         default 64
         help
@@ -93,6 +127,14 @@ menu "p4_tts: text to speech"
             gaps. After the first one the measured speed is used. This is for
             English: the Japanese engine measures its first phrase before it
             plays.
+
+    config P4_TTS_STACK_KB
+        int "Stack of the synthesis task (KB of internal RAM)"
+        range 8 64
+        default 16 if P4_TTS_KITTEN
+        default 8
+        help
+            The function given to p4_tts_set_phonemizer() runs on it.
 
     config P4_TTS_TASK_PRIORITY
         int "Priority of the synthesis task (core 1) and the engine's worker (core 0)"

@@ -1,0 +1,918 @@
+{
+"de": [
+{
+"text": "Hallo! Wie war dein Tag?",
+"heard": {
+"Hallo": "hˈaloː",
+"Wie war dein Tag": "viː vɑːɾ da^ɪn tˈɑːk"
+},
+"phonemes": "hˈaloː! viː vɑːɾ dIn tˈɑːk?"
+},
+{
+"text": "Der Timer läuft jetzt fünf Minuten.",
+"heard": {
+"Der Timer läuft jetzt fünf Minuten": "dɛɾ tˈa^ɪmə lˈɔ^øft jˌɛt^st fˈʏnf miːnˈuːtən"
+},
+"phonemes": "dɛɾ tˈImə lˈɔøft jˌɛʦt fˈʏnf miːnˈuːtən."
+},
+{
+"text": "Am Nachmittag kann es regnen, also nimm bitte einen Schirm mit.",
+"heard": {
+"Am Nachmittag kann es regnen": "am nˈaxmɪtˌɑːk kˌan ɛs rˈɛɡnən",
+"also nimm bitte einen Schirm mit": "ˈalzoː nˈɪm bˈɪtə ˌa^ɪnən ʃˈɪɾm mˈɪt"
+},
+"phonemes": "am nˈaxmɪtˌɑːk kˌan ɛs rˈɛɡnən, ˈalzoː nˈɪm bˈɪtə ˌInən ʃˈɪɾm mˈɪt."
+},
+{
+"text": "Die Zugspitze ist zweitausendneunhundertzweiundsechzig Meter hoch. Sie ist der höchste Berg in Deutschland.",
+"heard": {
+"Die Zugspitze ist zweitausendneunhundertzweiundsechzig Meter hoch": "diː t^sˈuːkspɪt^sə ɪst t^svˈa^ɪta^ʊzˌɛndnɔ^ønhˌʊndɜt^svˌa^ɪʊndzˌɛçt^sɪç mˈeːtɜ hˈoːx",
+"Sie ist der höchste Berg in Deutschland": "ziː ɪst dɛɾ hˈœkstə bˈɛɾk ɪn dˈɔ^øtʃlant"
+},
+"phonemes": "diː ʦˈuːkspɪʦə ɪst ʦvˈItWzˌɛndnɔønhˌʊndɜʦvˌIʊndzˌɛçʦɪç mˈeːtɜ hˈoːx. ziː ɪst dɛɾ hˈœkstə bˈɛɾk ɪn dˈɔøtʃlant."
+},
+{
+"text": "Für die Suppe brauchst du Zwiebeln, Karotten, Kartoffeln und etwas Butter. Schneide zuerst alles klein und erhitze die Butter in einem großen Topf.",
+"heard": {
+"Für die Suppe brauchst du Zwiebeln": "fyːɾ diː zˈʊpə bɾˈa^ʊxst duː t^svˈiːbəln",
+"Karotten": "kˈɑrɔtən",
+"Kartoffeln und etwas Butter": "kaɾtˈɔfəln ʊnt ˈɛtvɑːs bˈʊtɜ",
+"Schneide zuerst alles klein und erhitze die Butter in einem großen Topf": "ʃnˈa^ɪdə t^suːˈeːɾst ˈaləs klˈa^ɪn ʊnt ɛɾhˈɪt^sə diː bˈʊtɜ ɪn ˌa^ɪnəm ɡɾˈoːsən tˈɔpf"
+},
+"phonemes": "fyːɾ diː zˈʊpə bɾˈWxst duː ʦvˈiːbəln, kˈɑrɔtən, kaɾtˈɔfəln ʊnt ˈɛtvɑːs bˈʊtɜ. ʃnˈIdə ʦuːˈeːɾst ˈaləs klˈIn ʊnt ɛɾhˈɪʦə diː bˈʊtɜ ɪn ˌInəm ɡɾˈoːsən tˈɔpf."
+},
+{
+"text": "Natürlich, gern.",
+"heard": {
+"Natürlich": "nɑːtˈyːɾlɪç",
+"gern": "ɡˈɛɾn"
+},
+"phonemes": "nɑːtˈyːɾlɪç, ɡˈɛɾn."
+},
+{
+"text": "„Komm her“, sagte er (leise) – und ging.",
+"heard": {
+"Komm her": "kˈɔm hˈeːɾ",
+"sagte er": "zˈɑːɡtə ɛɾ",
+"leise": "lˈa^ɪzə",
+"– und ging": "ʊnt ɡˈɪŋ"
+},
+"phonemes": "kˈɔm hˈeːɾ“, zˈɑːɡtə ɛɾ (lˈIzə) ʊnt ɡˈɪŋ."
+},
+{
+"text": "Das ist «neu»: ein Test; oder nicht … doch!",
+"heard": {
+"Das ist": "das ɪst",
+"neu": "nˈɔ^ø",
+"ein Test": "a^ɪn tˈɛst",
+"oder nicht": "ˌoːdɜ nˈɪçt",
+"doch": "dˈɔx"
+},
+"phonemes": "das ɪst “nˈɔø”: In tˈɛst; ˌoːdɜ nˈɪçt … dˈɔx!"
+},
+{
+"text": "Ich liebe die slawischen Sprachen.",
+"heard": {
+"Ich liebe die slawischen Sprachen": "ɪç lˈiːbə diː slˈɑvɪʃən ʃpɾˈɑːxən"
+},
+"phonemes": "ɪç lˈiːbə diː slˈɑvɪʃən ʃpɾˈɑːxən."
+},
+{
+"text": "Die kleine Kathi redet immer noch nicht mit Menschen; nur mit Bello.",
+"heard": {
+"Die kleine Kathi redet immer noch nicht mit Menschen": "diː klˈa^ɪnə kˈatiː rˈeːdət ˈɪmɜ nˈɔx nˈɪçt mɪt mˈɛnʃən",
+"nur mit Bello": "nˈuːɾ mɪt bˈɛloː"
+},
+"phonemes": "diː klˈInə kˈatiː rˈeːdət ˈɪmɜ nˈɔx nˈɪçt mɪt mˈɛnʃən; nˈuːɾ mɪt bˈɛloː."
+},
+{
+"text": "Ich kaufe dir eine Uhr.",
+"heard": {
+"Ich kaufe dir eine Uhr": "ɪç kˈa^ʊfə diːɾ ˌa^ɪnə ˈuːɾ"
+},
+"phonemes": "ɪç kˈWfə diːɾ ˌInə ˈuːɾ."
+},
+{
+"text": "Die Sache ist, ich will eigentlich nicht.",
+"heard": {
+"Die Sache ist": "diː zˈaxə ɪst",
+"ich will eigentlich nicht": "ɪç vɪl ˈa^ɪɡəntlɪç nˈɪçt"
+},
+"phonemes": "diː zˈaxə ɪst, ɪç vɪl ˈIɡəntlɪç nˈɪçt."
+},
+{
+"text": "Drei der Zimmer zeigen zur Straße.",
+"heard": {
+"Drei der Zimmer zeigen zur Straße": "dɾˈa^ɪ dɛɾ t^sˈɪmɜ t^sˈa^ɪɡən t^suːɾ ʃtɾˈɑːsə"
+},
+"phonemes": "dɾˈI dɛɾ ʦˈɪmɜ ʦˈIɡən ʦuːɾ ʃtɾˈɑːsə."
+},
+{
+"text": "Warum färbst du die Haare?",
+"heard": {
+"Warum färbst du die Haare": "vɑːrˈʊm fˈɛɾpst duː diː hˈɑːrə"
+},
+"phonemes": "vɑːrˈʊm fˈɛɾpst duː diː hˈɑːrə?"
+},
+{
+"text": "Haben Sie sie auf dem Markt gekauft?",
+"heard": {
+"Haben Sie sie auf dem Markt gekauft": "hˌɑːbən ziː ziː a^ʊf deːm mˈaɾkt ɡəkˈa^ʊft"
+},
+"phonemes": "hˌɑːbən ziː ziː Wf deːm mˈaɾkt ɡəkˈWft?"
+},
+{
+"text": "Das Mädchen dort drüben hat keine Mutter.",
+"heard": {
+"Das Mädchen dort drüben hat keine Mutter": "das mˈɛːdçən dˈɔɾt dɾˈyːbən hat kˈa^ɪnə mˈʊtɜ"
+},
+"phonemes": "das mˈɛːdçən dˈɔɾt dɾˈyːbən hat kˈInə mˈʊtɜ."
+},
+{
+"text": "Dieser Film brachte mich zum Schlafen.",
+"heard": {
+"Dieser Film brachte mich zum Schlafen": "dˌiːzɜ fˈɪlm bɾˈaxtə mɪç t^sʊm ʃlˈɑːfən"
+},
+"phonemes": "dˌiːzɜ fˈɪlm bɾˈaxtə mɪç ʦʊm ʃlˈɑːfən."
+},
+{
+"text": "Im letzten Sommer ist es sehr heiß gewesen.",
+"heard": {
+"Im letzten Sommer ist es sehr heiß gewesen": "ɪm lˈɛt^stən zˈɔmɜ ɪst ɛs zˈeːɾ hˈa^ɪs ɡəvˈeːzən"
+},
+"phonemes": "ɪm lˈɛʦtən zˈɔmɜ ɪst ɛs zˈeːɾ hˈIs ɡəvˈeːzən."
+},
+{
+"text": "Dies ist ohne Toms Hilfe nicht möglich.",
+"heard": {
+"Dies ist ohne Toms Hilfe nicht möglich": "diːs ɪst ˈoːnə tˈoːms hˈɪlfə nˈɪçt mˈøːklɪç"
+},
+"phonemes": "diːs ɪst ˈoːnə tˈoːms hˈɪlfə nˈɪçt mˈøːklɪç."
+},
+{
+"text": "Tom ist in der Stadt sehr übel beleumundet.",
+"heard": {
+"Tom ist in der Stadt sehr übel beleumundet": "tˈɔm ɪst ɪn dɛɾ ʃtˈat zˈeːɾ ˈyːbəl bəlˈɔ^ømʊndət"
+},
+"phonemes": "tˈɔm ɪst ɪn dɛɾ ʃtˈat zˈeːɾ ˈyːbəl bəlˈɔømʊndət."
+},
+{
+"text": "Ich begann, mich bereit zu machen.",
+"heard": {
+"Ich begann": "ɪç bəɡˈan",
+"mich bereit zu machen": "mɪç bərˈa^ɪt t^suː mˈaxən"
+},
+"phonemes": "ɪç bəɡˈan, mɪç bərˈIt ʦuː mˈaxən."
+},
+{
+"text": "Die Regeln in Bezug auf die Auswahl von Mitarbeitern sind wie folgt festgelegt.",
+"heard": {
+"Die Regeln in Bezug auf die Auswahl von Mitarbeitern sind wie folgt festgelegt": "diː rˈeːɡəln ɪn bət^sˈuːk a^ʊf diː ˈa^ʊsvˌɑːl fɔn mˈɪtˌaɾba^ɪtɜn zɪnt viː fˈɔlkt fˈɛstɡəlˌeːkt"
+},
+"phonemes": "diː rˈeːɡəln ɪn bəʦˈuːk Wf diː ˈWsvˌɑːl fɔn mˈɪtˌaɾbItɜn zɪnt viː fˈɔlkt fˈɛstɡəlˌeːkt."
+},
+{
+"text": "Tom schickte Maria ein Bild von seinem neuen Kätzchen.",
+"heard": {
+"Tom schickte Maria ein Bild von seinem neuen Kätzchen": "tˈɔm ʃˈɪktə marˈiːɑː a^ɪn bˈɪlt fɔn zˌa^ɪnəm nˈɔ^øən kˈɛt^sçən"
+},
+"phonemes": "tˈɔm ʃˈɪktə marˈiːɑː In bˈɪlt fɔn zˌInəm nˈɔøən kˈɛʦçən."
+},
+{
+"text": "„Guten Abend! Haben Sie ein Zimmer frei?“ – „Für eine Person?“ – „Ja, ich bin allein.“",
+"heard": {
+"Guten Abend": "ɡˈuːtən ˈɑːbənt",
+"Haben Sie ein Zimmer frei": "hˌɑːbən ziː a^ɪn t^sˈɪmɜ frˈa^ɪ",
+"– Für eine Person": "fyːɾ ˌa^ɪnə pɛɾzˈoːn",
+"– Ja": "jˈɑː",
+"ich bin allein": "ɪç bɪn alˈa^ɪn"
+},
+"phonemes": "ɡˈuːtən ˈɑːbənt! hˌɑːbən ziː In ʦˈɪmɜ frˈI?“ fyːɾ ˌInə pɛɾzˈoːn?“ jˈɑː, ɪç bɪn alˈIn.“"
+},
+{
+"text": "Mein Schicksal war besiegelt.",
+"heard": {
+"Mein Schicksal war besiegelt": "ma^ɪn ʃˈɪkzɑːl vɑːɾ bəzˈiːɡəlt"
+},
+"phonemes": "mIn ʃˈɪkzɑːl vɑːɾ bəzˈiːɡəlt."
+},
+{
+"text": "Ich kann nicht glauben, dass es das ist, was Tom wirklich beunruhigt.",
+"heard": {
+"Ich kann nicht glauben": "ɪç kˌan nˈɪçt ɡlˈa^ʊbən",
+"dass es das ist": "das ɛs das ɪst",
+"was Tom wirklich beunruhigt": "vˈas tˈɔm vˈɪɾklɪç bəˈʊnrˌuːɪçt"
+},
+"phonemes": "ɪç kˌan nˈɪçt ɡlˈWbən, das ɛs das ɪst, vˈas tˈɔm vˈɪɾklɪç bəˈʊnrˌuːɪçt."
+},
+{
+"text": "Hast du schon mal Alkohol getrunken?",
+"heard": {
+"Hast du schon mal Alkohol getrunken": "hast duː ʃˌoːn mˈɑːl ˌalkoːˈoːl ɡətɾˈʊŋkən"
+},
+"phonemes": "hast duː ʃˌoːn mˈɑːl ˌalkoːˈoːl ɡətɾˈʊŋkən?"
+},
+{
+"text": "Tom sagte, Maria habe ihn mit einem Messer bedroht.",
+"heard": {
+"Tom sagte": "tˈɔm zˈɑːɡtə",
+"Maria habe ihn mit einem Messer bedroht": "marˈiːɑː hɑːbə iːn mɪt ˌa^ɪnəm mˈɛsɜ bədɾˈoːt"
+},
+"phonemes": "tˈɔm zˈɑːɡtə, marˈiːɑː hɑːbə iːn mɪt ˌInəm mˈɛsɜ bədɾˈoːt."
+},
+{
+"text": "Sie wurden hier letzte Woche gesehen.",
+"heard": {
+"Sie wurden hier letzte Woche gesehen": "ziː vˌʊ^ɐdən hˈiːɾ lˈɛt^stə vˈɔxə ɡəzˈeːən"
+},
+"phonemes": "ziː vˌʊɐdən hˈiːɾ lˈɛʦtə vˈɔxə ɡəzˈeːən."
+},
+{
+"text": "Liebe ist eine Leidenschaft, die oft bloß Leiden schafft.",
+"heard": {
+"Liebe ist eine Leidenschaft": "lˈiːbə ɪst ˌa^ɪnə lˈa^ɪdənʃˌaft",
+"die oft bloß Leiden schafft": "diː ˈɔft blˈoːs lˈa^ɪdən ʃˈaft"
+},
+"phonemes": "lˈiːbə ɪst ˌInə lˈIdənʃˌaft, diː ˈɔft blˈoːs lˈIdən ʃˈaft."
+}
+],
+"es": [
+{
+"text": "¡Hola! ¿Qué tal ha ido tu día?",
+"heard": {
+"Hola": "ˈola",
+"Qué tal ha ido tu día": "kˈe tˈal ˈa ˈiðo tu ðˈia"
+},
+"phonemes": "ˈola! kˈe tˈal ˈa ˈiðo tu ðˈia?"
+},
+{
+"text": "El temporizador está puesto a cinco minutos.",
+"heard": {
+"El temporizador está puesto a cinco minutos": "el tˌempoɾˌiθaðˈoɾ estˈa pwˈesto a θˈinko minˈutos"
+},
+"phonemes": "el tˌempoɾˌiθaðˈoɾ estˈa pwˈesto a θˈinko minˈutos."
+},
+{
+"text": "Puede que llueva por la tarde, así que llévate un paraguas.",
+"heard": {
+"Puede que llueva por la tarde": "pwˈeðe ke ʎuˈeβa poɾ la tˈaɾðe",
+"así que llévate un paraguas": "asˈi ke ʎˈeβate ˈum paɾˈaɣwas"
+},
+"phonemes": "pwˈeðe ke ʎuˈeβa poɾ la tˈaɾðe, asˈi ke ʎˈeβate ˈum paɾˈaɣwas."
+},
+{
+"text": "El Teide mide tres mil setecientos quince metros. Es la montaña más alta de España.",
+"heard": {
+"El Teide mide tres mil setecientos quince metros": "el tˈe^ɪðe mˈiðe tɾˈes mˈil sˌeteθjˈɛntos kˈinθe mˈetɾos",
+"Es la montaña más alta de España": "ˈes la montˈaɲa mˈas ˈalta ðe espˈaɲa"
+},
+"phonemes": "el tˈAðe mˈiðe tɾˈes mˈil sˌeteθjˈɛntos kˈinθe mˈetɾos. ˈes la montˈaɲa mˈas ˈalta ðe espˈaɲa."
+},
+{
+"text": "Para la sopa necesitas cebollas, zanahorias, patatas y un poco de mantequilla. Primero córtalo todo y calienta la mantequilla en una olla grande.",
+"heard": {
+"Para la sopa necesitas cebollas": "pˌaɾa la sˈopa nˌeθesˈitas θeβˈoʎas",
+"zanahorias": "θˌanaˈoɾjas",
+"patatas y un poco de mantequilla": "patˈatas i ˈum pˈoko ðe mˌantekˈiʎa",
+"Primero córtalo todo y calienta la mantequilla en una olla grande": "pɾimˈeɾo kˈoɾtalo tˈoðo i kaljˈɛnta la mˌantekˈiʎa en ˈuna ˈoʎa ɣɾˈande"
+},
+"phonemes": "pˌaɾa la sˈopa nˌeθesˈitas θeβˈoʎas, θˌanaˈoɾjas, patˈatas i ˈum pˈoko ðe mˌantekˈiʎa. pɾimˈeɾo kˈoɾtalo tˈoðo i kaljˈɛnta la mˌantekˈiʎa en ˈuna ˈoʎa ɣɾˈande."
+},
+{
+"text": "Claro, sin problema.",
+"heard": {
+"Claro": "klˈaɾo",
+"sin problema": "sim pɾoβlˈema"
+},
+"phonemes": "klˈaɾo, sim pɾoβlˈema."
+},
+{
+"text": "Dijo: «ven aquí» (en voz baja) y se fue.",
+"heard": {
+"Dijo": "dˈixo",
+"ven aquí": "bˈen akˈi",
+"en voz baja": "em bˈoθ βˈaxa",
+"y se fue": "i se fwˈe"
+},
+"phonemes": "dˈixo: “bˈen akˈi” (em bˈoθ βˈaxa) i se fwˈe."
+},
+{
+"text": "¿De verdad?... ¡No me lo creo!",
+"heard": {
+"De verdad": "de βeɾðˈad",
+"No me lo creo": "nˈo me lo kɾˈeo"
+},
+"phonemes": "de βeɾðˈad?... nˈo me lo kɾˈeo!"
+},
+{
+"text": "Vete a hacer el cretino a otra parte.",
+"heard": {
+"Vete a hacer el cretino a otra parte": "bˈete a aθˈeɾ el kɾetˈino a ˈotɾa pˈaɾte"
+},
+"phonemes": "bˈete a aθˈeɾ el kɾetˈino a ˈotɾa pˈaɾte."
+},
+{
+"text": "No logré conciliar el sueño.",
+"heard": {
+"No logré conciliar el sueño": "nˈo loɣɾˈe kˌonθiljˈaɾ el swˈeɲo"
+},
+"phonemes": "nˈo loɣɾˈe kˌonθiljˈaɾ el swˈeɲo."
+},
+{
+"text": "Sos carismático.",
+"heard": {
+"Sos carismático": "sˈos kˌaɾismˈatiko"
+},
+"phonemes": "sˈos kˌaɾismˈatiko."
+},
+{
+"text": "¿Hay gente que no viene mañana?",
+"heard": {
+"Hay gente que no viene mañana": "ˈa^ɪ xˈɛnte ke nˈo βjˈene maɲˈana"
+},
+"phonemes": "ˈI xˈɛnte ke nˈo βjˈene maɲˈana?"
+},
+{
+"text": "¿Cuál es la temperatura del hielo?",
+"heard": {
+"Cuál es la temperatura del hielo": "kwˈal ˈes la tˌempeɾatˈuɾa ðel jˈelo"
+},
+"phonemes": "kwˈal ˈes la tˌempeɾatˈuɾa ðel jˈelo?"
+},
+{
+"text": "Honra a tu padre y a tu madre, para que se prolonguen tus días sobre la tierra que Yahvé, tu Dios, te va a dar.",
+"heard": {
+"Honra a tu padre y a tu madre": "ˈonra a tu pˈaðɾe i a tu mˈaðɾe",
+"para que se prolonguen tus días sobre la tierra que Yahvé": "pˌaɾa ke se pɾolˈoŋɡen tus ðˈias sˌoβɾe la tjˈera ke ʝaβˈe",
+"tu Dios": "tu ðjˈos",
+"te va a dar": "te βˈa a ðˈaɾ"
+},
+"phonemes": "ˈonra a tu pˈaðɾe i a tu mˈaðɾe, pˌaɾa ke se pɾolˈoŋɡen tus ðˈias sˌoβɾe la tjˈera ke ʝaβˈe, tu ðjˈos, te βˈa a ðˈaɾ."
+},
+{
+"text": "Necesitamos pruebas.",
+"heard": {
+"Necesitamos pruebas": "nˌeθesitˈamos pɾuˈeβas"
+},
+"phonemes": "nˌeθesitˈamos pɾuˈeβas."
+},
+{
+"text": "Hoy Mary está guapa.",
+"heard": {
+"Hoy Mary está guapa": "ˈo^ɪ mˈaɾi estˈa ɣwˈapa"
+},
+"phonemes": "ˈoɪ mˈaɾi estˈa ɣwˈapa."
+},
+{
+"text": "Voy a pillar una silla para sentarme.",
+"heard": {
+"Voy a pillar una silla para sentarme": "bˈo^ɪ a piʎˈaɾ ˈuna sˈiʎa pˌaɾa sentˈaɾme"
+},
+"phonemes": "bˈoɪ a piʎˈaɾ ˈuna sˈiʎa pˌaɾa sentˈaɾme."
+},
+{
+"text": "Medidas desesperadas fueron tomadas.",
+"heard": {
+"Medidas desesperadas fueron tomadas": "meðˈiðas ðˌesespeɾˈaðas fwˈeɾon tomˈaðas"
+},
+"phonemes": "meðˈiðas ðˌesespeɾˈaðas fwˈeɾon tomˈaðas."
+},
+{
+"text": "Este libro te será muy útil.",
+"heard": {
+"Este libro te será muy útil": "ˈeste lˈiβɾo te seɾˈa mˈuj ˈutil"
+},
+"phonemes": "ˈeste lˈiβɾo te seɾˈa mˈuj ˈutil."
+},
+{
+"text": "Mi avión sale en una hora.",
+"heard": {
+"Mi avión sale en una hora": "mi aβjˈon sˈale en ˈuna ˈoɾa"
+},
+"phonemes": "mi aβjˈon sˈale en ˈuna ˈoɾa."
+},
+{
+"text": "Él leía un semanario sentado.",
+"heard": {
+"Él leía un semanario sentado": "ˈel leˈia ˈun sˌemanˈaɾjo sentˈaðo"
+},
+"phonemes": "ˈel leˈia ˈun sˌemanˈaɾjo sentˈaðo."
+},
+{
+"text": "Tengo que abotonarme la chaqueta.",
+"heard": {
+"Tengo que abotonarme la chaqueta": "tˈɛŋɡo ke ˌaβotonˈaɾme la t^ʃakˈeta"
+},
+"phonemes": "tˈɛŋɡo ke ˌaβotonˈaɾme la ʧakˈeta."
+},
+{
+"text": "Esa peli fue un tostonazo.",
+"heard": {
+"Esa peli fue un tostonazo": "ˈesa pˈeli fwˈe ˈun tˌostonˈaθo"
+},
+"phonemes": "ˈesa pˈeli fwˈe ˈun tˌostonˈaθo."
+},
+{
+"text": "Sé bien que María está gravemente enferma.",
+"heard": {
+"Sé bien que María está gravemente enferma": "sˈe βjˈen ke maɾˈia estˈa ɣɾˈaβemˈente enfˈeɾma"
+},
+"phonemes": "sˈe βjˈen ke maɾˈia estˈa ɣɾˈaβemˈente enfˈeɾma."
+},
+{
+"text": "Las redes sociales os hacen perder el tiempo.",
+"heard": {
+"Las redes sociales os hacen perder el tiempo": "las rˈeðes soθjˈales os ˈaθem peɾðˈeɾ el tjˈempo"
+},
+"phonemes": "las rˈeðes soθjˈales os ˈaθem peɾðˈeɾ el tjˈempo."
+},
+{
+"text": "Dice que me prestará el libro cuando haya acabado con él.",
+"heard": {
+"Dice que me prestará el libro cuando haya acabado con él": "dˈiθe ke me pɾˌestaɾˈa el lˈiβɾo kwˌando ˈaʝa ˌakaβˈaðo kon ˈel"
+},
+"phonemes": "dˈiθe ke me pɾˌestaɾˈa el lˈiβɾo kwˌando ˈaʝa ˌakaβˈaðo kon ˈel."
+},
+{
+"text": "¿Puedes ponerte la mano delante de la boca cuando estornudas?",
+"heard": {
+"Puedes ponerte la mano delante de la boca cuando estornudas": "pwˈeðes ponˈeɾte la mˈano ðelˈante ðe la βˈoka kwˌando ˌestoɾnˈuðas"
+},
+"phonemes": "pwˈeðes ponˈeɾte la mˈano ðelˈante ðe la βˈoka kwˌando ˌestoɾnˈuðas?"
+},
+{
+"text": "Cuando lo escuché, no podía darle crédito a mis oídos.",
+"heard": {
+"Cuando lo escuché": "kwˌando lo ˌeskut^ʃˈe",
+"no podía darle crédito a mis oídos": "nˈo poðˈia ðˈaɾle kɾˈeðito a mis oˈiðos"
+},
+"phonemes": "kwˌando lo ˌeskuʧˈe, nˈo poðˈia ðˈaɾle kɾˈeðito a mis oˈiðos."
+},
+{
+"text": "Él se marchó hace diez minutos.",
+"heard": {
+"Él se marchó hace diez minutos": "ˈel se maɾt^ʃˈo ˈaθe ðjˈeθ minˈutos"
+},
+"phonemes": "ˈel se maɾʧˈo ˈaθe ðjˈeθ minˈutos."
+},
+{
+"text": "La radio no tiene ningún problema, solo necesita pilas nuevas.",
+"heard": {
+"La radio no tiene ningún problema": "la rˈaðjo nˈo tjˈene niŋɡˈum pɾoβlˈema",
+"solo necesita pilas nuevas": "sˈolo nˌeθesˈita pˈilas nwˈeβas"
+},
+"phonemes": "la rˈaðjo nˈo tjˈene niŋɡˈum pɾoβlˈema, sˈolo nˌeθesˈita pˈilas nwˈeβas."
+}
+],
+"fr": [
+{
+"text": "Bonjour ! Comment s'est passée ta journée ?",
+"heard": {
+"Bonjour": "bɔ̃ʒˈuʁ",
+"Comment s'est passée ta journée": "kɔmˌɑ̃ sɛ pasˈe ta- ʒuʁnˈe"
+},
+"phonemes": "bɔ̃ʒˈuʁ ! kɔmˌɑ̃ sɛ pasˈe ta ʒuʁnˈe ?"
+},
+{
+"text": "Le minuteur est réglé sur cinq minutes.",
+"heard": {
+"Le minuteur est réglé sur cinq minutes": "lə- minytˈœʁ ɛ ʁeɡlˈe syʁ sˈɛ̃k minˈyt"
+},
+"phonemes": "lə minytˈœʁ ɛ ʁeɡlˈe syʁ sˈɛ̃k minˈyt."
+},
+{
+"text": "Il pleuvra peut-être cet après-midi, alors prends un parapluie.",
+"heard": {
+"Il pleuvra peut-être cet après-midi": "il pløvʁˈa pˈøtˈɛtʁ sɛt apʁˌɛmidˈi",
+"alors prends un parapluie": "alˌɔʁ pʁˈɑ̃z œ̃ paʁaplyˈi"
+},
+"phonemes": "il pløvʁˈa pˈøtˈɛtʁ sɛt apʁˌɛmidˈi, alˌɔʁ pʁˈɑ̃z œ̃ paʁaplyˈi."
+},
+{
+"text": "Le mont Blanc mesure quatre mille huit cents mètres. C'est la plus haute montagne de France.",
+"heard": {
+"Le mont Blanc mesure quatre mille huit cents mètres": "lə- mˈɔ̃ blˈɑ̃ məzˈyʁ kˈatʁ mˈil yˈi sˈɑ̃ mˈɛtʁ",
+"C'est la plus haute montagne de France": "sɛ la- ply ˈot mɔ̃tˈaɲ də- fʁˈɑ̃s"
+},
+"phonemes": "lə mˈɔ̃ blˈɑ̃ məzˈyʁ kˈatʁ mˈil yˈi sˈɑ̃ mˈɛtʁ. sɛ la ply ˈot mɔ̃tˈaɲ də fʁˈɑ̃s."
+},
+{
+"text": "Pour la soupe, il te faut des oignons, des carottes, des pommes de terre et un peu de beurre. Coupe d'abord tout en morceaux et fais chauffer le beurre dans une grande casserole.",
+"heard": {
+"Pour la soupe": "puʁ la- sˈup",
+"il te faut des oignons": "il tə- fo de-z onjˈɔ̃",
+"des carottes": "de- kaʁˈɔt",
+"des pommes de terre et un peu de beurre": "de- pˈɔm də- tˈɛʁ e œ̃ pø də- bˈœʁ",
+"Coupe d'abord tout en morceaux et fais chauffer le beurre dans une grande casserole": "kˈup dabˈɔʁ tut ɑ̃ mɔʁsˈoz e fˈɛ ʃofˈe lə- bˈœʁ dɑ̃z yn ɡʁˈɑ̃d kasʁˈɔl"
+},
+"phonemes": "puʁ la sˈup, il tə fo dez onjˈɔ̃, de kaʁˈɔt, de pˈɔm də tˈɛʁ e œ̃ pø də bˈœʁ. kˈup dabˈɔʁ tut ɑ̃ mɔʁsˈoz e fˈɛ ʃofˈe lə bˈœʁ dɑ̃z yn ɡʁˈɑ̃d kasʁˈɔl."
+},
+{
+"text": "Oui, bien sûr.",
+"heard": {
+"Oui": "wˈi",
+"bien sûr": "bjˈɛ̃ sˈyːʁ"
+},
+"phonemes": "wˈi, bjˈɛ̃ sˈyːʁ."
+},
+{
+"text": "Il a dit : « viens ici » (tout bas), puis il est parti.",
+"heard": {
+"Il a dit": "il a dˈi",
+"viens ici": "vjˈɛ̃z isˈi",
+"tout bas": "tu bˈa",
+"puis il est parti": "pyˈiz il ɛ paʁtˈi"
+},
+"phonemes": "il a dˈi : “ vjˈɛ̃z isˈi ” (tu bˈa), pyˈiz il ɛ paʁtˈi."
+},
+{
+"text": "C'est vrai ? Je n'y crois pas !",
+"heard": {
+"C'est vrai": "sɛ vʁˈɛ",
+"Je n'y crois pas": "ʒə- ni kʁwˈa pˈa"
+},
+"phonemes": "sɛ vʁˈɛ ? ʒə ni kʁwˈa pˈa !"
+},
+{
+"text": "Tu parles boulot ?",
+"heard": {
+"Tu parles boulot": "ty pˈaʁl bulˈo"
+},
+"phonemes": "ty pˈaʁl bulˈo ?"
+},
+{
+"text": "Si je fais des fautes, corrigez-moi, s'il vous plaît !",
+"heard": {
+"Si je fais des fautes": "sˈi ʒə- fˈɛ de- fˈot",
+"corrigez-moi": "koʁiʒˈemwˈa",
+"s'il vous plaît": "sil vu plˈɛ"
+},
+"phonemes": "sˈi ʒə fˈɛ de fˈot, koʁiʒˈemwˈa, sil vu plˈɛ !"
+},
+{
+"text": "Comporte-toi comme un homme.",
+"heard": {
+"Comporte-toi comme un homme": "kɔ̃pˈɔʁttwˌa kɔm œ̃n ˈɔm"
+},
+"phonemes": "kɔ̃pˈɔʁttwˌa kɔm œ̃n ˈɔm."
+},
+{
+"text": "Tom et Mary aiment l'Australie.",
+"heard": {
+"Tom et Mary aiment l'Australie": "tˈɔm e mˈe^əɹi ˈɛm lostʁalˈi"
+},
+"phonemes": "tˈɔm e mˈeəɹi ˈɛm lostʁalˈi."
+},
+{
+"text": "Nous sommes tous pareils, à l'intérieur.",
+"heard": {
+"Nous sommes tous pareils": "nu sɔm tus paʁˈɛj",
+"à l'intérieur": "a lɛ̃teʁjˈœʁ"
+},
+"phonemes": "nu sɔm tus paʁˈɛj, a lɛ̃teʁjˈœʁ."
+},
+{
+"text": "L'événement s'est passé chez nous.",
+"heard": {
+"L'événement s'est passé chez nous": "levenmˈɑ̃ sɛ pasˈe ʃe nˈu"
+},
+"phonemes": "levenmˈɑ̃ sɛ pasˈe ʃe nˈu."
+},
+{
+"text": "Vous avez tous travaillé ensemble.",
+"heard": {
+"Vous avez tous travaillé ensemble": "vuz avˈe tus tʁavajˈe ɑ̃sˈɑ̃bl"
+},
+"phonemes": "vuz avˈe tus tʁavajˈe ɑ̃sˈɑ̃bl."
+},
+{
+"text": "Regarde s'il est là.",
+"heard": {
+"Regarde s'il est là": "ʁəɡˈaʁd sil ɛ lˈa"
+},
+"phonemes": "ʁəɡˈaʁd sil ɛ lˈa."
+},
+{
+"text": "Dites à Tom que je ne peux pas me marier avec lui.",
+"heard": {
+"Dites à Tom que je ne peux pas me marier avec lui": "dˈitz a tˈɔm kə ʒə- nə- pˈø pa mə- maʁjˈe avˌɛk lyˈi"
+},
+"phonemes": "dˈitz a tˈɔm kə ʒə nə pˈø pa mə maʁjˈe avˌɛk lyˈi."
+},
+{
+"text": "Un lion rugissant s'approcha soudainement de nous.",
+"heard": {
+"Un lion rugissant s'approcha soudainement de nous": "œ̃ ljˈɔ̃ ʁyʒisˈɑ̃ sapʁoʃˈa sudɛnmˈɑ̃ də- nˈu"
+},
+"phonemes": "œ̃ ljˈɔ̃ ʁyʒisˈɑ̃ sapʁoʃˈa sudɛnmˈɑ̃ də nˈu."
+},
+{
+"text": "Il perdit l'équilibre et tomba.",
+"heard": {
+"Il perdit l'équilibre et tomba": "il pɛʁdˈi lekilˈibʁ e tɔ̃bˈa"
+},
+"phonemes": "il pɛʁdˈi lekilˈibʁ e tɔ̃bˈa."
+},
+{
+"text": "Il est trop tard pour la visiter.",
+"heard": {
+"Il est trop tard pour la visiter": "il ɛ tʁo tˈaʁ puʁ la- vizitˈe"
+},
+"phonemes": "il ɛ tʁo tˈaʁ puʁ la vizitˈe."
+},
+{
+"text": "Peux-tu leur prêter cinquante euros ?",
+"heard": {
+"Peux-tu leur prêter cinquante euros": "pˈøty lœʁ pʁɛtˈe sɛ̃kˈɑ̃t øʁˈo"
+},
+"phonemes": "pˈøty lœʁ pʁɛtˈe sɛ̃kˈɑ̃t øʁˈo ?"
+},
+{
+"text": "Dis-nous la vérité maintenant.",
+"heard": {
+"Dis-nous la vérité maintenant": "dˈinu la- veʁitˈe mɛ̃tnˈɑ̃"
+},
+"phonemes": "dˈinu la veʁitˈe mɛ̃tnˈɑ̃."
+},
+{
+"text": "Il pleut et il fait froid.",
+"heard": {
+"Il pleut et il fait froid": "il plˈøt e il fˈɛ fʁwˈa"
+},
+"phonemes": "il plˈøt e il fˈɛ fʁwˈa."
+},
+{
+"text": "Tom a eu ce qu'il méritait.",
+"heard": {
+"Tom a eu ce qu'il méritait": "tˈɔm a y sə- kil meʁitˈɛ"
+},
+"phonemes": "tˈɔm a y sə kil meʁitˈɛ."
+},
+{
+"text": "Elle va au marché tous les jours.",
+"heard": {
+"Elle va au marché tous les jours": "ɛl vˈa o maʁʃˈe tu le- ʒˈuʁ"
+},
+"phonemes": "ɛl vˈa o maʁʃˈe tu le ʒˈuʁ."
+},
+{
+"text": "Tu dois étudier le français.",
+"heard": {
+"Tu dois étudier le français": "ty dwˈaz etydjˈe lə- fʁɑ̃sˈɛ"
+},
+"phonemes": "ty dwˈaz etydjˈe lə fʁɑ̃sˈɛ."
+},
+{
+"text": "Seule Marie comprit la blague.",
+"heard": {
+"Seule Marie comprit la blague": "sˈœl maʁˈi kɔ̃pʁˈi la- blˈaɡ"
+},
+"phonemes": "sˈœl maʁˈi kɔ̃pʁˈi la blˈaɡ."
+},
+{
+"text": "Nettoie ton écran tous les jours.",
+"heard": {
+"Nettoie ton écran tous les jours": "nɛtwˈa tɔ̃n ekʁˈɑ̃ tu le- ʒˈuʁ"
+},
+"phonemes": "nɛtwˈa tɔ̃n ekʁˈɑ̃ tu le ʒˈuʁ."
+},
+{
+"text": "On ne sait pas où il est parti !",
+"heard": {
+"On ne sait pas où il est parti": "ɔ̃ nə- sˈɛ paz u il ɛ paʁtˈi"
+},
+"phonemes": "ɔ̃ nə sˈɛ paz u il ɛ paʁtˈi !"
+},
+{
+"text": "Les rumeurs ont causé l'inquiétude générale.",
+"heard": {
+"Les rumeurs ont causé l'inquiétude générale": "le- ʁymˈœʁz ˈɔ̃ kozˈe lɛ̃kjetˈyd ʒeneʁˈal"
+},
+"phonemes": "le ʁymˈœʁz ˈɔ̃ kozˈe lɛ̃kjetˈyd ʒeneʁˈal."
+}
+],
+"it": [
+{
+"text": "Ciao! Com'è andata la tua giornata?",
+"heard": {
+"Ciao": "t^ʃˈao",
+"Com'è andata la tua giornata": "komˈɛ andˈata la tˌʊa d^ʒornˈata"
+},
+"phonemes": "ʧˈao! komˈɛ andˈata la tˌʊa ʤornˈata?"
+},
+{
+"text": "Il timer è impostato su cinque minuti.",
+"heard": {
+"Il timer è impostato su cinque minuti": "il tˈa^ɪmer e impostˈato sʊ t^ʃˈinkwe minˈutɪ"
+},
+"phonemes": "il tˈImer e impostˈato sʊ ʧˈinkwe minˈutɪ."
+},
+{
+"text": "Nel pomeriggio potrebbe piovere, quindi prendi un ombrello.",
+"heard": {
+"Nel pomeriggio potrebbe piovere": "nel pomerˈid^ʒːo potrˈɛbːe pjˈɔvere",
+"quindi prendi un ombrello": "kwˈindɪ prˈɛndɪ ʊn ombrˈɛllo"
+},
+"phonemes": "nel pomerˈiʤːo potrˈɛbːe pjˈɔvere, kwˈindɪ prˈɛndɪ ʊn ombrˈɛllo."
+},
+{
+"text": "Il Monte Bianco è alto quattromilaottocento metri. È la montagna più alta d'Italia.",
+"heard": {
+"Il Monte Bianco è alto quattromilaottocento metri": "il mˈonte bjˈanko e ˈalto kwatːromilaotːot^ʃˈɛnto mˈɛtrɪ",
+"È la montagna più alta d'Italia": "e la montˈaɲɲa pjʊ ˈalta ditˈalia"
+},
+"phonemes": "il mˈonte bjˈanko e ˈalto kwatːromilaotːoʧˈɛnto mˈɛtrɪ. e la montˈaɲɲa pjʊ ˈalta ditˈalia."
+},
+{
+"text": "Per la zuppa ti servono cipolle, carote, patate e un po' di burro. Prima taglia tutto a pezzi e scalda il burro in una pentola grande.",
+"heard": {
+"Per la zuppa ti servono cipolle": "per la d^zˈupːa tɪ sˈɛrvono t^ʃipˈolle",
+"carote": "karˈɔte",
+"patate e un po' di burro": "patˈate e ʊn pˈo dɪ bˈurɾo",
+"Prima taglia tutto a pezzi e scalda il burro in una pentola grande": "prˈima tˈaʎa tˈutːo a pˈɛt^sːɪ e skˈalda il bˈurɾo in ˌʊna pˈentola ɡrˈande"
+},
+"phonemes": "per la ʣˈupːa tɪ sˈɛrvono ʧipˈolle, karˈɔte, patˈate e ʊn pˈo dɪ bˈurɾo. prˈima tˈaʎa tˈutːo a pˈɛʦːɪ e skˈalda il bˈurɾo in ˌʊna pˈentola ɡrˈande."
+},
+{
+"text": "Certo, nessun problema.",
+"heard": {
+"Certo": "t^ʃˈɛrto",
+"nessun problema": "nes^sˌʊn problˈɛma"
+},
+"phonemes": "ʧˈɛrto, neSˌʊn problˈɛma."
+},
+{
+"text": "Disse: «vieni qui» (a bassa voce) e se ne andò.",
+"heard": {
+"Disse": "dˈis^se",
+"vieni qui": "vjˈɛnɪ kwˈi",
+"a bassa voce": "a bˈas^sa vˈot^ʃe",
+"e se ne andò": "e se ne andˈɔ"
+},
+"phonemes": "dˈiSe: “vjˈɛnɪ kwˈi” (a bˈaSa vˈoʧe) e se ne andˈɔ."
+},
+{
+"text": "Davvero? Non ci credo!",
+"heard": {
+"Davvero": "davvˈero",
+"Non ci credo": "non t^ʃɪ krˈɛdo"
+},
+"phonemes": "davvˈero? non ʧɪ krˈɛdo!"
+},
+{
+"text": "Non siete nervose?",
+"heard": {
+"Non siete nervose": "non sjˌete nervˈoze"
+},
+"phonemes": "non sjˌete nervˈoze?"
+},
+{
+"text": "Io ho bisogno di un taxi.",
+"heard": {
+"Io ho bisogno di un taxi": "ˈio o bizˈoɲɲo dɪ ʊn tˈaksɪ"
+},
+"phonemes": "ˈio o bizˈoɲɲo dɪ ʊn tˈaksɪ."
+},
+{
+"text": "Puoi pregare lì.",
+"heard": {
+"Puoi pregare lì": "pʊˈɔi preɡˈare lˈi"
+},
+"phonemes": "pʊˈɔi preɡˈare lˈi."
+},
+{
+"text": "Tom è estremamente ricco.",
+"heard": {
+"Tom è estremamente ricco": "tˈɔm e estremamˈente rˈikːo"
+},
+"phonemes": "tˈɔm e estremamˈente rˈikːo."
+},
+{
+"text": "È tutta una questione di organizzazione!",
+"heard": {
+"È tutta una questione di organizzazione": "e tˈutːa ˌʊna kwestjˈone dɪ orɡanid^zːat^siˈone"
+},
+"phonemes": "e tˈutːa ˌʊna kwestjˈone dɪ orɡaniʣːaʦiˈone!"
+},
+{
+"text": "L'interno della casa corrisponde al suo piacevole esterno.",
+"heard": {
+"L'interno della casa corrisponde al suo piacevole esterno": "lintˈɛrno dˌella kˈaza korɾispˈonde al sˌʊo pjat^ʃˈevole estˈɛrno"
+},
+"phonemes": "lintˈɛrno dˌella kˈaza korɾispˈonde al sˌʊo pjaʧˈevole estˈɛrno."
+},
+{
+"text": "Ci serve una sbarra di ferro.",
+"heard": {
+"Ci serve una sbarra di ferro": "t^ʃɪ sˈɛrve ˌʊna zbˈarɾa dɪ fˈɛrɾo"
+},
+"phonemes": "ʧɪ sˈɛrve ˌʊna zbˈarɾa dɪ fˈɛrɾo."
+},
+{
+"text": "Non ne posso più!",
+"heard": {
+"Non ne posso più": "non ne pˈɔs^so pjˈu"
+},
+"phonemes": "non ne pˈɔSo pjˈu!"
+},
+{
+"text": "Mi piace servire degli alimenti particolari alle mie cene.",
+"heard": {
+"Mi piace servire degli alimenti particolari alle mie cene": "mɪ pjˈat^ʃe servˈire dˌeʎɪ alimˈentɪ partikolˈarɪ ˌalle mˌie t^ʃˈene"
+},
+"phonemes": "mɪ pjˈaʧe servˈire dˌeʎɪ alimˈentɪ partikolˈarɪ ˌalle mˌie ʧˈene."
+},
+{
+"text": "Ho prestato attenzione.",
+"heard": {
+"Ho prestato attenzione": "o prestˈato atːent^siˈone"
+},
+"phonemes": "o prestˈato atːenʦiˈone."
+},
+{
+"text": "Mennad sentiva dolore.",
+"heard": {
+"Mennad sentiva dolore": "mˈennad sentˈiva dolˈore"
+},
+"phonemes": "mˈennad sentˈiva dolˈore."
+},
+{
+"text": "Di solito vado in palestra quando viene a casa.",
+"heard": {
+"Di solito vado in palestra quando viene a casa": "dɪ sˈɔlito vˈado in palˈɛstra kwˈando vjˈɛne a kˈaza"
+},
+"phonemes": "dɪ sˈɔlito vˈado in palˈɛstra kwˈando vjˈɛne a kˈaza."
+},
+{
+"text": "Non so cos'altro aggiungere.",
+"heard": {
+"Non so cos'altro aggiungere": "non sˈɔ kozˈaːltro ad^ʒːˈund^ʒere"
+},
+"phonemes": "non sˈɔ kozˈaːltro aʤːˈunʤere."
+},
+{
+"text": "Tom sembra molto inquieto.",
+"heard": {
+"Tom sembra molto inquieto": "tˈɔm sˈembra mˈolto inkwjˈɛto"
+},
+"phonemes": "tˈɔm sˈembra mˈolto inkwjˈɛto."
+},
+{
+"text": "Per favore, telefonategli.",
+"heard": {
+"Per favore": "per favˈore",
+"telefonategli": "telefonˈateʎɪ"
+},
+"phonemes": "per favˈore, telefonˈateʎɪ."
+},
+{
+"text": "Hitomi sembrava molto felice.",
+"heard": {
+"Hitomi sembrava molto felice": "itˈomɪ sembrˈava mˈolto felˈit^ʃe"
+},
+"phonemes": "itˈomɪ sembrˈava mˈolto felˈiʧe."
+},
+{
+"text": "Mary è una bella donna.",
+"heard": {
+"Mary è una bella donna": "mˈɛːɾɪ e ˌʊna bˈɛlla dˈɔnna"
+},
+"phonemes": "mˈɛːɾɪ e ˌʊna bˈɛlla dˈɔnna."
+},
+{
+"text": "Io adoro i tramonti.",
+"heard": {
+"Io adoro i tramonti": "ˈio adˈɔro i tramˈontɪ"
+},
+"phonemes": "ˈio adˈɔro i tramˈontɪ."
+},
+{
+"text": "Ormai è inarrestabile.",
+"heard": {
+"Ormai è inarrestabile": "ormˈa^ɪ e inarɾestˈabile"
+},
+"phonemes": "ormˈI e inarɾestˈabile."
+},
+{
+"text": "Hai una chiave passepartout?",
+"heard": {
+"Hai una chiave passepartout": "aj ˌʊna kjˈave paspartˈu"
+},
+"phonemes": "aj ˌʊna kjˈave paspartˈu?"
+},
+{
+"text": "Non ti piace che sia gratuito?",
+"heard": {
+"Non ti piace che sia gratuito": "non tɪ pjˈat^ʃe ke sˌia ɡratˈuːito"
+},
+"phonemes": "non tɪ pjˈaʧe ke sˌia ɡratˈuːito?"
+},
+{
+"text": "Non faccio mai un discorso senza essere nervosa.",
+"heard": {
+"Non faccio mai un discorso senza essere nervosa": "non fˈat^ʃːo maj ʊn diskˈorso sˌɛnt^sa ˈɛs^sere nervˈoza"
+},
+"phonemes": "non fˈaʧːo maj ʊn diskˈorso sˌɛnʦa ˈɛSere nervˈoza."
+}
+]
+}

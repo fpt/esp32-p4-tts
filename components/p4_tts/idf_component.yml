@@ -1,5 +1,5 @@
 version: "0.1.4"
-description: "Offline text to speech for the ESP32-P4, in English or Japanese: UTF-8 text in, 24 kHz PCM out"
+description: "Offline text to speech for the ESP32-P4, in English or Japanese, and in German, Spanish, French or Italian from phonemes: 24 kHz PCM out"
 url: "https://github.com/fpt/esp32-p4-tts"
 repository: "https://github.com/fpt/esp32-p4-tts.git"
 repository_info:
@@ -14,6 +14,10 @@ tags:
   - voice
   - audio
   - japanese
+  - german
+  - spanish
+  - french
+  - italian
 targets:
   - esp32p4
 dependencies:

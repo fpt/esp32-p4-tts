@@ -5,6 +5,7 @@
 
 #include "console.h"
 #include "esp_heap_caps.h"
+#include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -15,6 +16,14 @@
 
 #define DUMP_SECONDS 60
 #define VOLUME 50
+
+#if CONFIG_P4_TTS_KITTEN
+/* There is no phonemizer here: `say` and the others take phonemes. */
+static bool already_phonemes(const char *text, char *ipa, size_t size, void *unused)
+{
+    return strlcpy(ipa, text, size) < size;
+}
+#endif
 
 typedef enum { DRAIN, PLAY, RECORD } sink_t;
 
@@ -341,6 +350,10 @@ void app_main(void)
     console_init();
     console_print_memory();
     int64_t t = esp_timer_get_time();
+#if CONFIG_P4_TTS_KITTEN
+    esp_log_level_set("kitten", ESP_LOG_DEBUG);
+    p4_tts_set_phonemizer(already_phonemes, NULL);
+#endif
     esp_err_t err = p4_tts_init(P4_TTS_ENGINE);
     if (err == ESP_OK) {
         printf("models loaded in %d ms\n", (int)((esp_timer_get_time() - t) / 1000));

@@ -58,7 +58,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [english, japanese]
+        language: [english, japanese, german]       # the other languages of Kitten TTS differ from German in the texts
         chip: [v3, before_v3]
     steps:
       - uses: actions/checkout@v7
@@ -93,13 +93,13 @@ jobs:
             grep -x 'CONFIG_ESP_REV_MAX_FULL=399' sdkconfig && grep -x 'CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ=400' sdkconfig
           fi
           count() { grep -c "$1" build/hello_tts.map || true; }
-          english=$(count lk_eng) japanese=$(count chibi_yomi)
-          echo "symbols: English $english, Japanese $japanese"
-          if [ "$LANGUAGE" = english ]; then
-            [ "$english" -gt 0 ] && [ "$japanese" -eq 0 ]
-          else
-            [ "$japanese" -gt 0 ] && [ "$english" -eq 0 ]
-          fi
+          english=$(count lk_eng) japanese=$(count chibi_yomi) kitten=$(count kitten_tts_begin)
+          echo "symbols: English $english, Japanese $japanese, Kitten TTS $kitten"
+          case "$LANGUAGE" in
+            english) [ "$english" -gt 0 ] && [ "$japanese" -eq 0 ] && [ "$kitten" -eq 0 ] ;;
+            japanese) [ "$japanese" -gt 0 ] && [ "$english" -eq 0 ] && [ "$kitten" -eq 0 ] ;;
+            *) [ "$kitten" -gt 0 ] && [ "$english" -eq 0 ] && [ "$japanese" -eq 0 ] ;;
+          esac
 
   apps:
     name: Development app (${{ matrix.app }})
@@ -109,7 +109,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [en, ja, chibi]
+        app: [en, ja, de, es, fr, it, chibi]
     steps:
       - uses: actions/checkout@v7
       - run: make build IDF="$IDF_PATH" APP="$APP"
@@ -134,7 +134,8 @@ jobs:
             models/chibi-yomi
             models/leokani-text.bin
             models/reference
-          key: references-${{ hashFiles('tools/chibi_reference.py', 'tools/chibi_yomi_extras.py', 'tests/sentences.txt', 'components/p4_tts/tools/models.py') }}
+            models/kitten-*
+          key: references-${{ hashFiles('components/p4_tts/tools/*kitten*', 'tools/chibi_reference.py', 'tools/chibi_yomi_extras.py', 'tests/sentences.txt', 'components/p4_tts/tools/models.py') }}
       - name: The cached results are newer than the sentences
         if: steps.references.outputs.cache-hit == 'true'
         run: touch models/reference/yomi/extras.json

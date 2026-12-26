@@ -3,12 +3,15 @@
 An ESP-IDF component that turns ordinary text into speech **on the chip itself**, in **English or Japanese**. UTF-8 text
 goes in, 24 kHz PCM comes out. There is no cloud service, no API key and no network at run time.
 
+It also speaks **German, Spanish, French and Italian**, but from phonemes, which your application has to provide: the
+[component's README](components/p4_tts/README.md#phonemes-german-spanish-french-italian) says how, and why.
+
 - **Natural voices:** neural models of 7 million parameters (English) and 4.5 million (Japanese, with a 10-million one
   that reads kanji, numbers and English words)
 - **Faster than it plays:** 1.27× real time in English and 1.41× in Japanese, text processing included
 - **Text as it is written:** give it a language model's reply in fragments, and it starts with the first sentence
 - **Few gaps:** a scheduler delays the start just long enough for the next sentence to be ready
-- **One language per build:** the other one's code and models take no space
+- **One language per build:** the others' code and models take no space
 
 ```c
 #include "p4_tts.h"
@@ -42,7 +45,7 @@ settings, and nobody has run it on one yet. See [Tested hardware](components/p4_
 ```sh
 idf.py create-project-from-example "fpt/p4_tts^0.1.4:hello_tts"
 cd hello_tts
-idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.english" build     # or sdkconfig.japanese
+idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.english" build     # or japanese, german, spanish, french, italian
 uv run managed_components/fpt__p4_tts/tools/models.py flash --port PORT      # downloads the models, once
 idf.py -p PORT flash monitor
 ```
@@ -66,6 +69,16 @@ nothing else running. 7 English texts of 2-9 s and 9 Japanese ones, 88 s of spee
 
 (MB are million bytes here.) The whole example is an app of 0.34 MB.
 
+The languages from phonemes, on 2026-12-26, 7 texts each, without the time to make the phonemes:
+
+| | German | Spanish | French | Italian |
+|---|---:|---:|---:|---:|
+| Speed | 1.26× | 1.20× | 1.27× | 1.22× |
+| With 25% of one core taken by something else | 0.98× | 0.93× | 0.98× | 0.94× |
+| First audio | 0.4-1.5 s | 0.6-1.7 s | 0.5-1.6 s | 0.7-1.5 s |
+
+One model takes 8.9 MB of flash and 11.2 MB of PSRAM at most.
+
 **What to expect.** The Japanese voice makes a phrase at a time, so its first sound comes later than in English. A very
 short opening before a long sentence without a comma (「はい。明日は全国的に晴れますが…」) still leaves 0.6-0.7 s of
 silence after it, although the start is held back for 1.5 s. A display or Wi-Fi on the same cores will make it slower: we have
@@ -82,13 +95,16 @@ This component would not exist without the people who made the models small enou
   the Japanese reader, and the Rust runtime that `components/p4_tts/chibi` is a C port of
   ([article](https://nyosegawa.com/posts/chibi-tts-and-chibi-yomi/)).
 
+- **[Kitten TTS 2 Pico](https://huggingface.co/KittenML/kitten-tts-2-pico)** by KittenML is the German, Spanish, French and Italian
+  voice. `components/p4_tts/kitten` computes it in integers, in new C code.
+
 They don't endorse this project; mistakes in the port are ours.
 
 ## Licences
 
 The models are downloaded from their publishers and have their own terms. **The English voice has conditions for
-commercial use**, and its audio watermark must stay; the English text data requires attribution. The Japanese models are
-Apache-2.0. [NOTICE.md](components/p4_tts/NOTICE.md) has the details, also of the included code (MIT and Apache-2.0).
+commercial use**, and its audio watermark must stay; the English text data requires attribution. The Japanese models and Kitten
+TTS are Apache-2.0. eSpeak NG, the usual source of phonemes for Kitten TTS, is GPLv3 and **not** part of this project. [NOTICE.md](components/p4_tts/NOTICE.md) has the details, also of the included code (MIT and Apache-2.0).
 
 This project's own code is under the [Apache License 2.0](LICENSE), Copyright 2026 Youichi Fujimoto.
 
@@ -113,8 +129,8 @@ Besides the engine it takes an entry in `Kconfig`, `CMakeLists.txt`, `p4_tts.h` 
 ## Development
 
 `make help` lists the commands: `make flash`, `make bench` and `make test` drive a console app on the board (`APP=ja` for
-Japanese). `make check` compares the Japanese port with the original's PyTorch results and tests the scheduler, on your
-computer. `make pack` makes the component's archive.
+Japanese, `de`, `es`, `fr` and `it` for the others). `make check` compares the ports with the original's PyTorch results or a float
+model and tests the scheduler, on your computer. `make pack` makes the component's archive.
 
 GitHub Actions does all that needs no board on every push and pull request, and publishes a version when its tag is pushed:
 see [how to release](.claude/skills/release/SKILL.md).

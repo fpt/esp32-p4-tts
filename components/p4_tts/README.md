@@ -4,6 +4,9 @@ Offline text to speech for the ESP32-P4, in English ([Leokani](https://github.co
 Japanese ([chibi-yomi](https://github.com/simulacra-inc/chibi-yomi) and
 [chibi-tts](https://github.com/simulacra-inc/chibi-tts)). UTF-8 text in, 24 kHz 16-bit mono PCM out.
 
+German, Spanish, French and Italian work too ([Kitten TTS 2 Pico](https://huggingface.co/KittenML/kitten-tts-2-pico)), but
+**from phonemes**: your application has to turn text into them. See [Phonemes](#phonemes-german-spanish-french-italian).
+
 `examples/hello_tts` is a complete project. This page is about using the component in yours.
 
 ## Requirements
@@ -28,6 +31,16 @@ With less internal RAM:
 | | 80 KB (earlier measurement) | `ESP_ERR_NO_MEM` | |
 | Japanese | 573 KB | 1.41× | 340 KB |
 | | 64 KB | 1.33×, and 6 s to load instead of 2 | 27 KB |
+
+German, Spanish, French and Italian, each:
+
+| | |
+|---|---|
+| Flash for the model | `kitten` 8,880,756 bytes, with four voices |
+| PSRAM held / at most | 9.4 / 11.2 million bytes. 16 MB are enough: tested on the board below with the other 16 MB blocked, at the same speed; not tried on such a chip |
+| Speed | German 1.26×, Spanish 1.20×, French 1.27×, Italian 1.22×, without the time a phonemizer takes |
+| The same with 25% of core 1 taken by something else | 0.98×, 0.93×, 0.98×, 0.94×: **a little below real time, so long texts can have gaps** (up to 0.2 s in all in these 7 texts) |
+| Internal RAM free at the lowest point while speaking, of 570 KB before | 254 KB. With little of it free: not measured |
 
 All measured in a program that does nothing else, with the settings under [Speed](#speed).
 
@@ -94,14 +107,17 @@ If `main` lists what it requires, add `p4_tts` to its `PRIV_REQUIRES`.
 
 ```
 CONFIG_P4_TTS_LANGUAGE_ENGLISH=y        # the default
-CONFIG_P4_TTS_LANGUAGE_JAPANESE=y       # or this
+CONFIG_P4_TTS_LANGUAGE_JAPANESE=y       # or this, or GERMAN, SPANISH, FRENCH, ITALIAN
 ```
 
-This is the only place to choose it. The other language isn't compiled. (An existing `sdkconfig` keeps its old value when
+This is the only place to choose it. The other engines aren't compiled. (An existing `sdkconfig` keeps its old value when
 the defaults change.)
 
 **Japanese voice:** `yamato` (the default) or `mio`, in the same menu (`CONFIG_P4_TTS_JAPANESE_VOICE_MIO=y`). Both are in the
 same model file, so the board needs no new models.
+
+**German, Spanish, French and Italian voices:** `CONFIG_P4_TTS_KITTEN_VOICE`, 0 to 3, also all in one file. The menu has their
+names.
 
 **Partitions:** the models of your language, by these names. The offsets are up to you.
 
@@ -112,6 +128,8 @@ lk_7m,    data, 0x40, , 0x780000
 # Japanese
 ch_tts,   data, 0x42, , 0x500000
 ch_yomi,  data, 0x43, , 0xB00000
+# German, Spanish, French or Italian: one of them at a time
+kitten,   data, 0x44, , 0xA00000
 ```
 
 Tested on 32 MB of flash only: see [Tested hardware](#tested-hardware).
@@ -135,7 +153,7 @@ CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_400=y
 ## Put the models on the board
 
 `tools/models.py` reads the language and the partition table from your build directory, downloads that language's models
-from Hugging Face (pinned by revision and SHA-256), converts the Japanese ones to 8 bits, and writes what the board
+from Hugging Face (pinned by revision and SHA-256), converts all but the English ones to 8 bits, and writes what the board
 doesn't have yet. It needs [uv](https://docs.astral.sh/uv/), or Python 3.11 with `pip install esptool numpy safetensors`.
 
 ```sh
@@ -144,8 +162,10 @@ uv run managed_components/fpt__p4_tts/tools/models.py flash --build build --port
 idf.py -p PORT flash monitor
 ```
 
-`verify` instead of `flash` only tells whether the board holds them, and `fetch english` or `fetch japanese` only
-downloads. **It overwrites the partitions above, and nothing else.** Downloads stay in `./models` (72 MB for Japanese):
+For German, Spanish, French and Italian the first conversion runs the voice over some sentences, which takes about a minute.
+
+`verify` instead of `flash` only tells whether the board holds them, and `fetch english`, `fetch japanese` and so on only
+download. **It overwrites the partitions above, and nothing else.** Downloads stay in `./models` (72 MB for Japanese):
 keep that out of your repository. Only the first run needs the network, the board never does.
 
 ## Use
@@ -170,9 +190,51 @@ keep that out of your repository. Only the first run needs the network, the boar
 - A failed `init` can be told apart: `ESP_ERR_NOT_FOUND` (no partition or no model in it), `ESP_ERR_INVALID_CRC`,
   `ESP_ERR_NO_MEM`.
 
+## Phonemes: German, Spanish, French, Italian
+
+Kitten TTS was trained with the phonemes of [eSpeak NG](https://github.com/espeak-ng/espeak-ng), which is **GPLv3**. This
+component is Apache-2.0 and has none of eSpeak's code or data, so it asks your application for phonemes:
+
+```c
+static bool phonemes(const char *text, char *ipa, size_t size, void *arg);     /* yours */
+
+p4_tts_set_phonemizer(phonemes, NULL);          /* before p4_tts_init() */
+ESP_ERROR_CHECK(p4_tts_init(P4_TTS_ENGINE));
+p4_tts_start("Hallo! Wie war dein Tag?");       /* asks for "Hallo", then for "Wie war dein Tag" */
+```
+
+The function gets words without punctuation and writes their IPA as eSpeak does, with stress marks and with a tie (U+0361 or
+`^`) inside sounds of two letters: `ʦ` as `t͡s`, `aɪ` as `a͡ɪ`. Without ties many words are spoken wrong. Fragments,
+sentences and punctuation are handled for you. It runs on the synthesis task, whose stack is `CONFIG_P4_TTS_STACK_KB` (16).
+
+With a build of eSpeak NG for the ESP32 it would be this. The call is checked on a computer; **eSpeak and this component have
+not been run together on a board**:
+
+```c
+static bool phonemes(const char *text, char *ipa, size_t size, void *arg)
+{
+    const int mode = espeakPHONEMES_IPA | espeakPHONEMES_TIE | 0x361 << 8;      /* the tie has to be given, too */
+    const void *rest = text;
+    size_t used = 0;
+    ipa[0] = '\0';
+    while (rest) {                              /* a clause at a time */
+        used += snprintf(ipa + used, size - used, " %s", espeak_TextToPhonemes(&rest, espeakCHARS_UTF8, mode));
+        if (used >= size) {
+            return false;
+        }
+    }
+    return true;
+}
+```
+
+**Mind the licence:** an application that is linked with eSpeak NG has to be under the GPLv3 as a whole when you give it to others,
+also inside a device. Any other source of the same phonemes will do: a word list, a service, or texts that are
+prepared on a computer, as those of `examples/hello_tts` are.
+
 ## Limits
 
 - One language per build, one voice each, one request at a time.
+- German, Spanish, French and Italian: beside a display or Wi-Fi expect gaps in long texts (see the table above). No phonemizer included, and numbers are read as yours reads them.
 - The Japanese engine reads English words as katakana. The English engine doesn't read Japanese.
 - A short opening before a long sentence without a comma can still leave a silence in Japanese, up to 0.7 s measured
   (0.9 s with little internal RAM).
