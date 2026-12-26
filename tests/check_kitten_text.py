@@ -115,11 +115,13 @@ def main():
             if done:
                 expect(f"{whole[:n]} so far", whole[:done].strip(), want[0].strip())
                 break
-    for long in ("wort " * 300, "w" * 2000, "." * 2000, "a" + "!" * 2000, "\u00fc" * 1000, "a\u201c" * 700):
+    for long in ("wort " * 300, "w" * 2000, "." * 2000, "a" + "!" * 2000, "\u00fc" * 1000, "a\u201c" * 700,
+                 " " * 700 + "a", "\n" * 700 + "a", "a." + " " * 700, "|" + " " * 700 + "| a |", "a." + " " * 700 + "\u00bb b",
+                 "a" * 595 + "." + " " * 3 + "\u00bb b", "a" * 594 + ".\u201c\u00fcb"):
         got, rest = text.pieces(long)
         if rest:
             got.append(rest)
-        expect(f"{long[:8]}...: pieces of {PIECE} bytes at most, nothing lost", (max(map(len, got[:-1] or [b""])) <= PIECE, b"".join(got)),
+        expect(f"{long[:8]}...: pieces of {PIECE} bytes at most, nothing lost", (max(map(len, got)) <= PIECE, b"".join(got)),
                (True, long.encode()))
     symbols = text.ids(("ab" * 9 + " ") * 9 + "a, " + "bc d" * 50)
     n = text.lib.kitten_text_cut(text.tts, symbols, len(symbols))

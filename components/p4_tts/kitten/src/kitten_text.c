@@ -95,6 +95,9 @@ size_t kitten_text_complete(const char *text, bool settled)
     const char *word = text;
     bool spoken = false;                /* something besides spaces and marks */
     for (const char *p = text; *p;) {
+        if (p - text > KITTEN_TEXT_PIECE - 4) {     /* no room for any character. Also of spaces: a reply may have hundreds in a row */
+            return p - text;
+        }
         const char *at = p;
         uint32_t c = next(&p);
         if (c == '\n' && spoken) {
@@ -106,9 +109,6 @@ size_t kitten_text_complete(const char *text, bool settled)
                 return p - text;
             }
             continue;
-        }
-        if (p - text > KITTEN_TEXT_PIECE - 4) {
-            return p - text;
         }
         spoken = spoken || !is_mark(c);
         if (!spoken || !(c == '.' || c == '!' || c == '?' || c == 0x2026)) {
@@ -137,7 +137,7 @@ size_t kitten_text_complete(const char *text, bool settled)
         if (after == 0xbb) {            /* French has a space before the closing quote, too. One before a word opens. */
             const char *quote = q;
             after = ahead(&q);
-            if (after == 0 || is_space(after)) {
+            if ((after == 0 || is_space(after)) && quote - text <= KITTEN_TEXT_PIECE) {
                 p = quote;
             }
         }

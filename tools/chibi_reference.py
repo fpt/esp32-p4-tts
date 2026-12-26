@@ -34,7 +34,7 @@ def run(*command, cwd):
 def dump():
     models.chibi_tts()
     models.chibi_yomi()
-    models.fetch("lk_text")
+    models.fetch("lk_text", "english")
     if not (CLONE / ".git").exists():
         CLONE.mkdir(parents=True, exist_ok=True)
         run("git", "init", "-q", cwd=CLONE)
