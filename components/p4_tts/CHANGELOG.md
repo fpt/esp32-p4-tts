@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 (2026-12-26)
+
+- German, Spanish, French and Italian, with four voices each: Kitten TTS 2 Pico, one language per build as before. **They speak
+  phonemes, which your application has to provide** with the new `p4_tts_set_phonemizer()`: the model was trained with those of
+  eSpeak NG, which is GPLv3 and not part of this component. No phonemizer has been tried together with it on a board yet
+- Measured on an ESP32-P4 rev v3.2: 1.20-1.27x real time, and 0.93-0.98x with 25% of one core taken by something else, so
+  beside a display or Wi-Fi long texts can have gaps. A model takes 8.9 MB of flash and 11.2 MB of PSRAM at most
+- `CONFIG_P4_TTS_STACK_KB`: the stack of the synthesis task, on which the phonemizer runs. 8 for English and Japanese, as before
+- English and Japanese are unchanged. To update, ask for `^0.2.0`: `^0.1.4` doesn't include it
+
 ## 0.1.4 (2026-12-26)
 
 - Japanese: fewer and shorter pauses between phrases, above all where a display or other tasks share the cores. The start is

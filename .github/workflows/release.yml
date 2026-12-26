@@ -68,7 +68,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [english, japanese]
+        language: [english, japanese, german]
     steps:
       - name: Wait until it is listed
         run: |

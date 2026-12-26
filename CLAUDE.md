@@ -4,9 +4,8 @@ The ESP-IDF component `p4_tts` (`components/p4_tts`, `fpt/p4_tts` on the ESP Com
 English or Japanese TTS for the ESP32-P4, and German, Spanish, French or Italian from phonemes. README.md introduces it, the component's
 README.md is its manual.
 
-**Status (2026-12-26): English and Japanese work, one per build, from whole texts or fragments; 0.1.4
-published.** A published version can't be changed: fixes need a new one. German, Spanish, French and Italian (Kitten TTS 2 Pico) work
-on the board on branch `kitten-pico`; no version has them yet, and `CHANGELOG.md` doesn't mention them.
+**Status (2026-12-26): English and Japanese work from whole texts or fragments, German, Spanish, French and Italian from
+phonemes, one language per build; 0.2.0 published.** A published version can't be changed: fixes need a new one.
 `docs/CONCEPT.md` is the user's design: follow it. Update this line and the Measurements table as steps land.
 
 ## Decisions
@@ -97,7 +96,7 @@ chibi's own app, `L2=256` for the other cache variant. Each has its own build di
 - Don't change a pyserial port's timeout while data arrives: the CH34x driver drops bytes.
 - Models: `components/p4_tts/tools/models.py` pins revision and SHA-256, and must run from the package alone (`uv run`).
   Partitions that already match are skipped.
-- **CI** (`.github/workflows/ci.yml`, every push and pull request): the package, the example built from it in both languages for
+- **CI** (`.github/workflows/ci.yml`, every push and pull request): the package, the example built from it in English, Japanese and German for
   chips from v3.0 on and before, the development apps, `make check` on Linux. No board: speed and audio are tested here.
 - **Releases:** the skill `.claude/skills/release`. A pushed tag `v<version>` publishes (`release.yml`), without a token: the
   Registry trusts the GitHub environment `registry`. The version stands in several files: `tools/check_version.py`.
@@ -257,7 +256,7 @@ most; internal RAM 570 / 541 / 254 KB before / after init / least. 16 MB are eno
 Loading takes 1.3 s. Cancelling: 0.05 s at most. The board's
 audio is 0.03 dB from the host's by spectrum (another noise seed: 0.10); by SNR 33-37 dB, as float rounding alone moves it to 41. With load it is
 a little slower than real time, and another German run had gaps of 0.19 s: a display beside it will cause some in long texts.
-Not yet done: listening to the port, a phonemizer together with it on the board, little internal RAM, flashing `hello_tts` in these languages.
+The user listened to German: smooth. Not yet done: listening to the others, a phonemizer together with it on the board, little internal RAM.
 
 **Both in one app** (commit `aa8594d`):
 

@@ -16,6 +16,6 @@ dependencies:
 direct_dependencies:
 - espressif/esp_codec_dev
 - idf
-manifest_hash: cd5f15ef34f6aae4373dc9ffcb3501ac4bbf6cff0d3380d6ba0ec9282482908c
+manifest_hash: dacfe44a77b69c2b89c6c9892f02c604d7c80785fa21265de6fdc76ffd4aff1e
 target: esp32p4
 version: 3.0.0

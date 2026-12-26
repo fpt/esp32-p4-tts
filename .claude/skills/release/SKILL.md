@@ -6,15 +6,15 @@ description: Release a new version of the p4_tts component to the ESP Component 
 # Releasing p4_tts
 
 Pushing a tag `vX.Y.Z` publishes the component: `.github/workflows/release.yml` runs all of CI, uploads it, builds the
-example from the Registry in both languages and makes the GitHub release. **CI has no board, so the tests on one come
+example from the Registry in English, Japanese and German and makes the GitHub release. **CI has no board, so the tests on one come
 first.** A published version can't be changed or replaced, and its number can't be used again.
 
 ## 1. Prepare
 
 1. Be on `main`, up to date, with a clean tree. `git log $(git describe --tags --abbrev=0)..` shows what is new, and
    `git diff --stat <last tag> -- components/p4_tts` whether the package changed at all: if not, there is nothing to release.
-2. Choose the version. Before 1.0: the last number for fixes and additions, the middle one if applications must change
-   something (an API, a Kconfig option, the models or their partitions).
+2. Choose the version. Before 1.0: the last number for fixes and additions, the middle one for new languages, or if
+   applications must change something (an API, a Kconfig option, the models or their partitions).
 3. Write it to `components/p4_tts/idf_component.yml`, to a new first section of `components/p4_tts/CHANGELOG.md`
    (`## X.Y.Z (YYYY-MM-DD)`, what changes for users), to the `^X.Y.Z` in the three READMEs and in
    `examples/hello_tts/main/idf_component.yml`, and to the status line of `CLAUDE.md`. `uv run tools/check_version.py` finds what
@@ -29,6 +29,7 @@ with `lsof /dev/cu.wchusbserial*` first.
 make check
 make flash models test bench                # English
 make flash models test bench APP=ja         # Japanese
+make flash models test bench APP=de         # German, for all four languages of Kitten TTS
 make flash models test APP=chibi            # only after a change in components/p4_tts/chibi
 ```
 
