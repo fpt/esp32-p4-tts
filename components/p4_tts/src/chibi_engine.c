@@ -36,6 +36,7 @@ static int16_t *s_pcm;
 #define LATE 1.08f              /* a little too long a wait is better than a gap */
 #define AHEAD_MAX 8
 static float s_load = 1;        /* the time work takes, relative to that */
+static bool s_load_known;       /* measured at least once, since the start of the program */
 
 /* The networks for this much speech: attention makes long utterances cost more. */
 static float networks_us(float audio_us)
@@ -137,7 +138,9 @@ static bool speak_utterance(const uint8_t *ids, const uint8_t *pitch, int n, esp
         return false;
     }
     float audio_us = frames * (CHIBI_TTS_HOP * 1e6f / CHIBI_TTS_RATE);
-    s_load += 0.3f * (synth_us / networks_us(audio_us) - s_load);
+    /* The first phrase tells the load of this application before anything plays: a slow start from 1 left gaps */
+    s_load += (s_load_known ? 0.3f : 1) * (synth_us / networks_us(audio_us) - s_load);
+    s_load_known = true;
     speech_unit_t next[AHEAD_MAX];
     chibi_yomi_ahead_t ahead[AHEAD_MAX];
     int expected = units(ahead, chibi_yomi_ahead(s_reader, ahead, AHEAD_MAX), next);

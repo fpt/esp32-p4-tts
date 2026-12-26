@@ -565,21 +565,27 @@ int chibi_yomi_next(chibi_yomi_t *y, uint8_t ids[CHIBI_YOMI_MAX], uint8_t pitch[
     return n;
 }
 
-/* Appends the utterances of unread text to out[count]. Nearly every comma becomes a pause there, and a character becomes
- * 2.3 symbols (1.4 to 3.6). */
+/* About how many tenths of a symbol a character of unread text becomes, fitted to tests/sentences.txt and some sentences
+ * with numbers, which are longer than they look. */
+static int symbols_tenths(uint32_t c)
+{
+    bool kanji = (c >= 0x4e00 && c <= 0x9fff) || c == 0x3005, digit = (c >= '0' && c <= '9') || (c >= 0xff10 && c <= 0xff19);
+    return digit ? 40 : kanji ? 33 : 18;
+}
+
+/* Appends the utterances of unread text to out[count]. Nearly every comma becomes a pause there. */
 static int guess(const uint32_t *text, int length, int at, chibi_yomi_ahead_t *out, int count, int max)
 {
     int start, end;
     while (count < max && text_sentence(text, length, &at, &start, &end)) {
         int characters = end - start < READ_MAX ? end - start : READ_MAX;
         for (int i = start; count < max && i < end; characters = 0) {
-            int from = i;
-            while (i < end && !(is_comma(text[i]) && (i + 1 - from) * 9 / 4 >= PIECE_MIN &&
-                                (end - i - 1) * 9 / 4 >= PIECE_REST)) {
-                i++;
+            int tenths = 0;
+            for (bool cut = false; !cut && i < end; i++) {
+                tenths += symbols_tenths(text[i]);
+                cut = is_comma(text[i]) && tenths >= PIECE_MIN * 10 && (end - i - 1) * 9 / 4 >= PIECE_REST;
             }
-            i += i < end;
-            out[count++] = (chibi_yomi_ahead_t){ characters, (i - from) * 9 / 4 + 2 };
+            out[count++] = (chibi_yomi_ahead_t){ characters, tenths / 10 + 2 };
         }
     }
     return count;

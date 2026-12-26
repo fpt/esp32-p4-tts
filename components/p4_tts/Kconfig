@@ -90,7 +90,9 @@ menu "p4_tts: text to speech"
         default 110
         help
             Below 100, sentences are held back until they can play without
-            gaps. After the first one the measured speed is used.
+            gaps. After the first one the measured speed is used. This is for
+            English: the Japanese engine measures its first phrase before it
+            plays.
 
     config P4_TTS_TASK_PRIORITY
         int "Priority of the synthesis task (core 1) and the engine's worker (core 0)"

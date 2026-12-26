@@ -35,8 +35,9 @@ published.** A published version can't be changed: fixes need a new one.
   `SYMBOL_US`: with yamato's, the scheduler left gaps.
 - **Levels:** chibi is 9 dB louder than Leokani; `CONFIG_P4_TTS_JAPANESE_GAIN` 35% makes them equal (-23.5 dBFS).
 - **Gaps:** `schedule.c` holds the first audio back until the rest will be in time, by what the engine expects to make
-  (`chibi_yomi_ahead()` and the cost model in `chibi_engine.c`, which adapts to the load). At most 1.5 s
-  (`CONFIG_P4_TTS_LONGEST_HOLD_MS`): a longer wait seemed worse than a gap between sentences.
+  (`chibi_yomi_ahead()` and the cost model in `chibi_engine.c`, which adapts to the load: all the way with the first
+  phrase, then 30% a phrase). At most 1.5 s (`CONFIG_P4_TTS_LONGEST_HOLD_MS`): a longer wait seemed worse than a gap
+  between sentences.
 - **Streaming text:** `complete()` of an engine gives the first piece that can be spoken; `p4_tts.c` hands pieces to
   `speak()` one at a time, also for whole texts. `english_text.c` copies the rule of `chunks()` in Leokani's `lk_text.c`:
   compare them after updating Leokani. `check_streaming.py` proves that fragments give the same phonemes as the whole.
