@@ -3,6 +3,27 @@
  * - Loads and stores ignore the lowest 4 bits of an address.
  * - esp.vmul.s16 shifts by SAR, rounds down and saturates; esp.vadd.s16 and esp.vsub.s16 saturate. */
     .text
+/* Chips before rev v3.0 have no min and max (Zbb). */
+.macro LARGER x, y                  /* x = max(x, y) */
+#if __riscv_zbb
+    max     \x, \x, \y
+#else
+    bge     \x, \y, 9f
+    mv      \x, \y
+9:
+#endif
+.endm
+.macro CLAMP16 x                    /* to 16 bits: t5 is 32767, t6 is -32768 */
+#if __riscv_zbb
+    min     \x, \x, t5
+#else
+    ble     \x, t5, 9f
+    mv      \x, t5
+9:
+#endif
+    LARGER  \x, t6
+.endm
+
 .macro FUNC name
     .global \name
     .type   \name, @function
@@ -45,8 +66,7 @@ FUNC \name
     esp.movx.r.xacc.l a5
     mulh    a5, a5, t0
     add     a5, a5, t1
-    min     a5, a5, t5
-    max     a5, a5, t6
+    CLAMP16 a5
     sh      a5, 0(a3)
     add     a3, a3, t4
     bnez    a4, 1b
@@ -81,9 +101,8 @@ FUNC kitten_p4_scores
     esp.vmulas.s16.xacc q2, q3
     esp.movx.r.xacc.l a5
     sra     a5, a5, t4
-    min     a5, a5, t5
-    max     a5, a5, t6
-    max     t0, t0, a5
+    CLAMP16 a5
+    LARGER  t0, a5
     sh      a5, 0(a3)
     addi    a3, a3, 2
     bnez    t3, 1b
@@ -166,8 +185,7 @@ FUNC kitten_p4_mix
     or      a4, a4, a5
     mulh    a4, a4, t4
     addi    t0, t0, -1
-    min     a4, a4, t5
-    max     a4, a4, t6
+    CLAMP16 a4
     sh      a4, 0(a3)
     addi    a3, a3, 2
     bnez    t0, 1b
@@ -301,8 +319,7 @@ FUNC kitten_p4_rows
     esp.movx.r.xacc.l a5
     mulh    a5, a5, t0
     add     a5, a5, t1
-    min     a5, a5, t5
-    max     a5, a5, t6
+    CLAMP16 a5
     sh      a5, 0(a3)
     addi    a3, a3, 2
     bnez    t3, 1b
@@ -371,8 +388,7 @@ FUNC \name
     esp.movx.r.xacc.l a5
     mulh    a5, a5, t0
     add     a5, a5, t1
-    min     a5, a5, t5
-    max     a5, a5, t6
+    CLAMP16 a5
     sh      a5, 0(a3)
     addi    a3, a3, 2
     bnez    t3, 1b
