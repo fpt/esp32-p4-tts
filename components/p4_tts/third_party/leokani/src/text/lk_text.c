@@ -1739,8 +1739,11 @@ static int respell(lk_text *t, const us *word, const us *prev, const us *nxt, in
 static int clusters(lk_text *t, const uint32_t *c, int n, int **cs)
 {
     int *o = (int *)ar_alloc(t, sizeof(int) * (size_t)(n + 1));
-    if (!o)
+    if (!o) {
+        static int none[1]; /* p4_tts: callers read cs[0] */
+        *cs = none;
         return 0;
+    }
     int k = 0;
     for (int i = 0; i < n; i++)
         if (!(k && is_mark(c[i])))
@@ -1815,12 +1818,14 @@ static int phonemize(lk_text *t, const uint32_t *text, int tn)
                     if (l.n >= 0 && in_list(l.c, l.n, ABBREV))
                         break;
                 }
-                us nt = {0, 0, 0};
-                us_push(t, &nt, (uint32_t)c);
-                us_cats(t, &nt, &trail);
-                trail = nt;
+                us_push(t, &trail, (uint32_t)c); /* p4_tts: collected backwards. A copy for each mark took memory with their square. */
             }
             b--;
+        }
+        for (int q = 0; q < trail.n / 2; q++) {
+            uint32_t c = trail.c[q];
+            trail.c[q] = trail.c[trail.n - 1 - q];
+            trail.c[trail.n - 1 - q] = c;
         }
         int dash = a < b;
         for (int q = a; q < b && dash; q++)

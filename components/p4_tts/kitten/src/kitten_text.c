@@ -216,10 +216,11 @@ int kitten_text_symbols(const kitten_tts_t *t, const chibi_port_t *port, const c
     if (size > KITTEN_TEXT_PIECE) {
         return CHIBI_BAD_INPUT;
     }
-    char *words = port->alloc(KITTEN_TEXT_PIECE + 1 + IPA_BYTES, false), *ipa = words + KITTEN_TEXT_PIECE + 1;
+    char *words = port->alloc(KITTEN_TEXT_PIECE + 1 + IPA_BYTES, false);
     if (!words) {
         return CHIBI_NO_MEMORY;
     }
+    char *ipa = words + KITTEN_TEXT_PIECE + 1;
     out_t o = { .t = t, .to = symbols, .space = (uint8_t)kitten_tts_symbol(t, ' ') };
     uint32_t before = ' ';
     int n = 0, result = CHIBI_OK;

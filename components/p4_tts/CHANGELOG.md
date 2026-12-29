@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1 (2026-12-29)
+
+Fixes for odd texts. **Update if your texts come from outside, such as a language model's replies.**
+
+- English: a word followed by a thousand marks or more (`a!!!!…`) could use up the memory and then read through a pointer that was
+  never set. Such a text is now spoken, and running out of memory ends the request as failed
+- Japanese: a text or sentence of nothing but U+1680, a rare space, was read beyond its ends
+- German, Spanish, French and Italian: a pointer was calculated from a failed allocation before the check. It wasn't used
+
 ## 0.2.0 (2026-12-26)
 
 - German, Spanish, French and Italian, with four voices each: Kitten TTS 2 Pico, one language per build as before. **They speak

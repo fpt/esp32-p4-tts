@@ -63,7 +63,8 @@ static bool is_word(uint32_t c)
         return is_digit(c) || is_ascii_letter(c);
     }
     if (c < 0x2000) {
-        return (c >= 0xc0 && c != 0xd7 && c != 0xf7 && !(c >= 0x2c2 && c <= 0x2df) && !(c >= 0x300 && c <= 0x36f)) ||
+        return (c >= 0xc0 && c != 0xd7 && c != 0xf7 && c != 0x1680 && !(c >= 0x2c2 && c <= 0x2df) &&
+                !(c >= 0x300 && c <= 0x36f)) ||
                c == 0xaa || c == 0xb2 || c == 0xb3 || c == 0xb5 || c == 0xb9 || c == 0xba || (c >= 0xbc && c <= 0xbe);
     }
     if (c < 0x3000) {
@@ -377,10 +378,10 @@ bool text_sentence(const uint32_t *text, int n, int *at, int *start, int *end)
         }
         *at = stop;
     }
-    while (found && is_space(text[*start])) {
+    while (found && *start < *end && is_space(text[*start])) {
         ++*start;
     }
-    while (found && is_space(text[*end - 1])) {
+    while (found && *end > *start && is_space(text[*end - 1])) {
         --*end;
     }
     return found;

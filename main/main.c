@@ -287,9 +287,34 @@ static bool test_unloading(void)
     return true;
 }
 
+/* Texts that made versions before 0.2.1 read outside their buffers or run out of memory: many marks after a word, and U+1680, a space */
+static bool test_odd_texts(void)
+{
+    enum { MARKS = 1500 };
+    static char marks[MARKS + 2];
+    memset(marks, '!', MARKS + 1);
+    marks[0] = 'a';
+    const char *const odd[] = { "\u1680", marks, "\u1680a\u1680 !\u1680" };
+    for (int i = 0; i < 3; i++) {
+        int64_t t = esp_timer_get_time();
+        p4_tts_start(odd[i]);
+        while (p4_tts_state() == P4_TTS_RUNNING && esp_timer_get_time() - t < 20000000) {
+            static uint8_t buf[960];
+            if (!p4_tts_read(buf, sizeof buf)) {
+                vTaskDelay(1);
+            }
+        }
+        printf("odd text %d: state %d after %d ms\n", i, p4_tts_state(), (int)((esp_timer_get_time() - t) / 1000));
+        if (p4_tts_state() != P4_TTS_DONE) {
+            return false;
+        }
+    }
+    return speak(SHORT, DRAIN);
+}
+
 static bool test_requests(void)
 {
-    return test_replacing() && test_streaming() && test_unloading();
+    return test_odd_texts() && test_replacing() && test_streaming() && test_unloading();
 }
 
 static bool run(char *line)
