@@ -76,6 +76,14 @@ check: ## Compare the engines with their references on this computer, and test t
 	@$(MAKE) --no-print-directory check-memory
 	@$(MAKE) --no-print-directory check-kitten
 
+FUZZ := $(addprefix fuzz-,english japanese japanese-rules kitten)
+.PHONY: fuzz $(FUZZ)
+SECONDS_EACH ?= 60
+fuzz: ## Search for texts that break the engines (SECONDS_EACH=60); needs clang with libFuzzer
+	@$(MAKE) --no-print-directory -j4 $(FUZZ)
+$(FUZZ): fuzz-%:
+	uv run tests/fuzz.py $* --seconds $(SECONDS_EACH)
+
 MEMORY := $(addprefix check-memory-,english japanese german)
 .PHONY: $(MEMORY)
 check-memory: ## Give the engines odd texts and too little memory, with the address sanitizer

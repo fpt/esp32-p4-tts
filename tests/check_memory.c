@@ -1,59 +1,10 @@
 /* Built and run by check_memory.py, with the address and undefined behaviour sanitizers: odd texts through what turns text into
  * phonemes, and every allocation failing in turn. A text comes from outside, so nothing in it may lead out of a buffer. */
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-
 #include "chibi_text.h"
 #include "chibi_yomi.h"
 #include "kitten_text.h"
 #include "lk_text.h"
-
-#define CHECK(ok, ...) do { if (!(ok)) { fprintf(stderr, "%s:%d: ", __FILE__, __LINE__); fprintf(stderr, __VA_ARGS__); \
-                                         fputc('\n', stderr); exit(1); } } while (0)
-
-/* ---- Memory that runs out: lk_text.c is compiled with these as its malloc(), chibi/ gets them through its port ---- */
-
-static long s_count, s_fail_at = -1;    /* allocations so far; the one that fails */
-static bool s_go_on;                    /* whether all after it do, too */
-
-static bool fails(void)
-{
-    long n = s_count++;
-    return s_fail_at >= 0 && (n == s_fail_at || (s_go_on && n > s_fail_at));
-}
-
-void *test_malloc(size_t size)
-{
-    void *p = fails() ? NULL : malloc(size);
-    return p ? memset(p, 0xa5, size) : NULL;    /* not zeros by chance */
-}
-
-void *test_calloc(size_t n, size_t size)
-{
-    return fails() ? NULL : calloc(n, size);
-}
-
-void *test_realloc(void *p, size_t size)
-{
-    return fails() ? NULL : realloc(p, size);
-}
-
-static void *port_alloc(size_t size, bool fast)
-{
-    (void)fast;
-    void *p = NULL;
-    return fails() || posix_memalign(&p, 16, size) ? NULL : memset(p, 0xa5, size);
-}
-
-static void port_parallel(void (*job)(void *, int, int), void *arg, int n)
-{
-    for (int i = n - 1; i >= 0; i--) {
-        job(arg, i % CHIBI_WORKERS, i);
-    }
-}
-
-static const chibi_port_t s_port = { .alloc = port_alloc, .free = free, .parallel = port_parallel };
+#include "memory.h"
 
 /* ---- The readers, and the voices of two. They return the phonemes that came, or a negative error. ---- */
 
@@ -293,6 +244,38 @@ static int english(const char *model)
     return 0;
 }
 
+/* The voices refuse phonemes that don't exist, and too few or too many. Each array has its exact size. */
+static void bad_phonemes(kitten_tts_t *kitten, chibi_tts_t *chibi)
+{
+    static const int LENGTHS[] = { -1, 0, 1, 2, 3, KITTEN_MAX_TOKENS + 1, 1000, 100000 };
+    kitten_options_t of_kitten = KITTEN_DEFAULTS;
+    chibi_tts_options_t of_chibi = CHIBI_TTS_DEFAULTS;
+    for (int i = 0; i < 8; i++) {
+        int n = LENGTHS[i], size = n > 0 ? n : 1;
+        uint8_t *ids = malloc(size), *pitch = malloc(size);
+        memset(ids, 200, size);
+        memset(pitch, 1, size);
+        CHECK(!kitten || kitten_tts_begin(kitten, ids, n, &of_kitten) == CHIBI_BAD_INPUT, "%d phonemes", n);
+        CHECK(!chibi || chibi_tts_begin(chibi, ids, pitch, n, &of_chibi) == CHIBI_BAD_INPUT, "%d phonemes", n);
+        free(ids);
+        free(pitch);
+    }
+    for (int bad = kitten ? 178 : S_COUNT; bad < 256; bad++) {
+        for (int at = 0; at < 6; at++) {
+            uint8_t *ids = calloc(6, 1), *pitch = calloc(6, 1);
+            memset(ids, S_a, 6);
+            ids[0] = S_BOS;
+            ids[5] = S_EOS;
+            ids[at] = bad;
+            CHECK(!kitten || kitten_tts_begin(kitten, ids, 6, &of_kitten) == CHIBI_BAD_INPUT, "phoneme %d", bad);
+            CHECK(!chibi || chibi_tts_begin(chibi, ids, pitch, 6, &of_chibi) == CHIBI_BAD_INPUT, "phoneme %d", bad);
+            free(ids);
+            free(pitch);
+        }
+    }
+    printf("%s refuses phonemes that don't exist\n", kitten ? "Kitten TTS" : "Japanese");
+}
+
 static int japanese(const char *model, const char *voice)
 {
     sentences();
@@ -307,6 +290,7 @@ static int japanese(const char *model, const char *voice)
     void *voice_data = load(voice, &size);
     CHECK(chibi_tts_open(&both.voice, voice_data, size, &s_port) == CHIBI_OK, "%s", voice);
     run_out("Japanese with the voice", speak_japanese, &both, "\xe3\x81\xaf\xe3\x81\x84", false);
+    bad_phonemes(NULL, both.voice);
     chibi_tts_close(both.voice);
     free(voice_data);
     odd_texts("Japanese", read_japanese, y, 150, 60);
@@ -321,6 +305,7 @@ static int german(const char *model)
     void *data = load(model, &size);
     kitten_tts_t *t;
     CHECK(kitten_tts_open(&t, data, size, &s_port) == CHIBI_OK, "%s", model);
+    bad_phonemes(t, NULL);
     odd_texts("Kitten TTS", read_kitten, t, 20000, 400);
     run_out("Kitten TTS with the voice", speak_kitten, t, "ja.", true);
     kitten_tts_close(t);

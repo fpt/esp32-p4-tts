@@ -13,7 +13,7 @@ phonemes, one language per build; 0.2.1 published.** A published version can't b
 - **The component stands alone.** Nothing in this repository may depend on a product or project that uses it, or mention
   one, except to credit code. It knows no codec, display, network or application.
 - **One package.** The Registry takes no Git or local dependencies, so Leokani 1.1.1 is included in
-  `third_party/leokani`, with two memory fixes (`UPSTREAM.md` there: revision, changes, how to update). No models in the package.
+  `third_party/leokani`, with memory fixes (`UPSTREAM.md` there: revision, changes, how to update). No models in the package.
 - **Language:** the Kconfig choice `P4_TTS_LANGUAGE` is the only place it is set. `CMakeLists.txt` builds that engine,
   `P4_TTS_ENGINE` names it, and `tools/models.py` reads it (and the partition table) from the build directory.
 - The component sets its own `-O2`/`-O3`, so that a debug build of an application still speaks in time.
@@ -86,6 +86,10 @@ chibi's own app, `L2=256` for the other cache variant. Each has its own build di
   and `make test APP=chibi` on the board after one to a kernel.
 - `make check-memory` (part of `check`) runs odd texts through all engines with the address sanitizer, and lets each allocation fail in turn.
   Texts come from outside: nothing in one may lead out of a buffer.
+- `make fuzz` (`tests/fuzz.py`, `fuzz.c`) searches for such texts with libFuzzer; `.github/workflows/fuzz.yml` does so for 2 minutes a change
+  and an hour a night. Put an input that failed into `tests/fuzz_inputs/<target>/` with its fix. After changing `fuzz.c`, see that it still
+  finds the bugs of 0.2.0 (put its `lk_text.c` and `chibi_text.c` back, and take U+1680 and the many marks out of `SEEDS` and `PIECES`): at
+  first it was green and found neither. `lk_text.c` is compiled with an allocation each instead of its arena (`sanitized.py`), else the sanitizer sees little.
 - `make check-kitten` (part of `check`) compares `kitten/` with `kitten_float.py` on 15 sentences a language that the converter hasn't seen,
   and the text part with eSpeak's and the published code's results in `tests/kitten_text.json`. The converter runs again when its files change.
 - `de`, `es`, `fr` and `it` have another partition table than `en` and `ja`: changing between the two groups needs `make flash models`.

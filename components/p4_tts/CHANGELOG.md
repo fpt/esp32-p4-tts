@@ -5,7 +5,8 @@
 Fixes for odd texts. **Update if your texts come from outside, such as a language model's replies.**
 
 - English: a word followed by a thousand marks or more (`a!!!!…`) could use up the memory and then read through a pointer that was
-  never set. Such a text is now spoken, and running out of memory ends the request as failed
+  never set. Such a text is now spoken, and running out of memory ends the request as failed. In one place it left out a sentence
+  instead
 - Japanese: a text or sentence of nothing but U+1680, a rare space, was read beyond its ends
 - German, Spanish, French and Italian: a pointer was calculated from a failed allocation before the check. It wasn't used
 

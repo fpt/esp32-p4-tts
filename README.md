@@ -89,7 +89,7 @@ not measured that.
 This component would not exist without the people who made the models small enough and gave them away:
 
 - **[Leokani](https://github.com/Milliwatt-Labs/leokani-esp-idf)** by Milliwatt Labs is the English engine, used
-  as it is but for two fixes: its voice, its text front end, its ESP32-P4 code, and the audio buffer both languages use.
+  as it is but for fixes in how it handles memory: its voice, its text front end, its ESP32-P4 code, and the audio buffer both languages use.
 - **[chibi-tts](https://github.com/simulacra-inc/chibi-tts), [chibi-yomi](https://github.com/simulacra-inc/chibi-yomi) and
   [chibi-runtime](https://github.com/simulacra-inc/chibi-runtime)** by nyosegawa (Sakasegawa) are the Japanese voice,
   the Japanese reader, and the Rust runtime that `components/p4_tts/chibi` is a C port of

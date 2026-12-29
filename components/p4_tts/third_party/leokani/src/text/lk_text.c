@@ -1910,7 +1910,7 @@ static int to_ids(lk_text *t, const us *ph, int16_t **ids)
     int *cs;
     int k = clusters(t, ph->c, ph->n, &cs);
     int16_t *o = (int16_t *)ar_alloc(t, sizeof(int16_t) * (size_t)(k + 1));
-    if (!o)
+    if (!o || t->oom) /* p4_tts: also when clusters() had no memory, instead of leaving the sentence out */
         return -1;
     int n = 0;
     for (int i = 0; i < k; i++) {
