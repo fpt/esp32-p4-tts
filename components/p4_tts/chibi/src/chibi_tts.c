@@ -86,8 +86,8 @@ static stack_t stack(reader_t *r, const char *name, int layers, const config_t *
 /* At most 4096 rows: the attention sums products of 32767 and KERNEL_QK_MAX over them in 40 bits. */
 static bool config_ok(const config_t *c)
 {
-    return c->channels && c->channels % 16 == 0 && c->channels <= 1024 && c->heads && c->heads <= NN_HEADS_MAX &&
-           c->channels % (c->heads * 16) == 0 && c->feedforward && c->feedforward <= 4096 && c->kernel % 2 &&
+    return c->channels <= 1024 && nn_shape_ok(c->channels, c->heads) && vocoder_config_ok(c) && c->feedforward &&
+           c->feedforward <= 4096 && c->kernel % 2 &&
            c->encoder_layers <= LAYERS_MAX && c->prosody_layers <= LAYERS_MAX && c->acoustic_layers <= LAYERS_MAX &&
            c->predictor && c->predictor <= c->channels && c->max_frames && c->max_frames <= 4096 &&
            c->max_tokens <= 4096 && c->sample_rate == CHIBI_TTS_RATE;

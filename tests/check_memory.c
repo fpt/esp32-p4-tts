@@ -1,6 +1,9 @@
 /* Built and run by check_memory.py, with the address and undefined behaviour sanitizers: odd texts through what turns text into
  * phonemes, and every allocation failing in turn. A text comes from outside, so nothing in it may lead out of a buffer. */
+#include "chibi_file.h"
+#include "chibi_nn.h"
 #include "chibi_text.h"
+#include "chibi_vocoder.h"
 #include "chibi_yomi.h"
 #include "kitten_text.h"
 #include "lk_text.h"
@@ -99,10 +102,10 @@ static int each_utterance(kitten_tts_t *t, const char *text, bool speak)
 static int read_kitten(void *t, const char *text) { return each_utterance(t, text, false); }
 static int speak_kitten(void *t, const char *text) { return each_utterance(t, text, true); }
 
-typedef int (*reader_t)(void *, const char *);
+typedef int (*speaker_t)(void *, const char *);
 
 /* An exact copy, so that reading past its end shows */
-static int read_copy(reader_t read, void *with, const char *text, size_t size)
+static int read_copy(speaker_t read, void *with, const char *text, size_t size)
 {
     char *copy = malloc(size + 1);
     memcpy(copy, text, size);
@@ -113,7 +116,7 @@ static int read_copy(reader_t read, void *with, const char *text, size_t size)
 }
 
 /* same: whether a result that isn't an error must be the usual one */
-static void run_out(const char *name, reader_t read, void *with, const char *text, bool same)
+static void run_out(const char *name, speaker_t read, void *with, const char *text, bool same)
 {
     s_fail_at = -1;
     s_count = 0;
@@ -141,7 +144,7 @@ static uint32_t choose(uint32_t n)
     return (uint32_t)(((uint64_t)s_seed * n) >> 32);
 }
 
-static void odd_texts(const char *name, reader_t read, void *with, int texts, int longest)
+static void odd_texts(const char *name, speaker_t read, void *with, int texts, int longest)
 {
     static const char *const PARTS[] = {
         "a", "I", "the ", "Dr. ", "e.g. ", "3.50", "$", "1,250", "7:45", "!", "?", ".", "...", ",", ";", ":", "\"", "'", "(", ")", "-", " ", "  ",
@@ -238,6 +241,8 @@ static int english(const char *model)
     }
     printf("English: thousands of marks after a word\n");
     run_out("English", read_english, t, "Dr. Okafor (e.g.) paid $3.50 on 3/14 at 7:45 AM... \"Really?!\" she - the CEO's wife - asked. Go!!!!!!!!!!!!", true);
+    /* "to" and "am" are read with a later one of their alternates here, which are looked up twice: the second time may fail. */
+    run_out("English with alternates", read_english, t, "to abs or not. We saw a am man.", true);
     odd_texts("English", read_english, t, 3000, 300);
     lk_text_close(t);
     free(data);
@@ -276,9 +281,103 @@ static void bad_phonemes(kitten_tts_t *kitten, chibi_tts_t *chibi)
     printf("%s refuses phonemes that don't exist\n", kitten ? "Kitten TTS" : "Japanese");
 }
 
+/* What the checks of a model file must take and refuse, at their limits */
+static void limits(void)
+{
+    static const struct { uint32_t channels, heads; bool ok; } SHAPES[] = {
+        { 192, 4, true }, { 256, 4, true },                     /* the published voice and reader */
+        { NN_HEAD_MAX, 1, true }, { 2 * NN_HEAD_MAX, 2, true }, { NN_HEADS_MAX * NN_HEAD_MAX, NN_HEADS_MAX, true },
+        { NN_HEAD_MAX + 1, 1, false }, { NN_HEAD_MAX + 16, 1, false }, { 2 * NN_HEAD_MAX + 32, 2, false },
+        { NN_HEADS_MAX * NN_HEAD_MAX + 64, NN_HEADS_MAX, false }, { 192, 1, false }, { 256, 1, false }, { 512, 2, false },
+        { 192, 3, true }, { 192, 2, true }, { 256, 3, false }, { 200, 4, false }, { 40, 1, false }, { 16, 1, true }, { 8, 1, false },
+        { 320, NN_HEADS_MAX + 1, false }, { 0, 1, false }, { 192, 0, false }, { 0, 0, false }, { 192, 1u << 28, false }, { 0xfffffff0, 1, false },
+    };
+    for (int i = 0; i < (int)(sizeof SHAPES / sizeof SHAPES[0]); i++) {
+        CHECK(nn_shape_ok(SHAPES[i].channels, SHAPES[i].heads) == SHAPES[i].ok, "%u channels in %u heads", SHAPES[i].channels, SHAPES[i].heads);
+    }
+
+    static const config_t GOOD = { .hop = 256, .synth_fft = 512, .synth_hop = 128, .noise_fft = 256, .noise_hop = 64, .cep_causal = 80, .cep_anti = 16,
+                                   .noise_cep = 32, .phase_smooth = 2 };
+    static const struct { size_t at; uint32_t value; bool ok; } VOCODERS[] = {
+#define AT(field) offsetof(config_t, field)
+        { AT(hop), 256, true }, { AT(hop), 0, false }, { AT(hop), 512, false },
+        { AT(synth_hop), 0, false }, { AT(synth_hop), 64, false }, { AT(synth_fft), 0, false }, { AT(synth_fft), 1024, false },
+        { AT(noise_hop), 0, false }, { AT(noise_hop), 128, false }, { AT(noise_fft), 512, false },
+        { AT(phase_smooth), 0, true }, { AT(phase_smooth), 3, false }, { AT(phase_smooth), 1u << 31, false },
+        { AT(cep_causal), 256, true }, { AT(cep_causal), 257, false }, { AT(cep_anti), 256, true }, { AT(cep_anti), 257, false },
+        { AT(noise_cep), 256, true }, { AT(noise_cep), 257, false }, { AT(noise_cep), UINT32_MAX, false },
+#undef AT
+    };
+    for (int i = 0; i < (int)(sizeof VOCODERS / sizeof VOCODERS[0]); i++) {
+        config_t c = GOOD;
+        memcpy((char *)&c + VOCODERS[i].at, &VOCODERS[i].value, sizeof VOCODERS[i].value);
+        CHECK(vocoder_config_ok(&c) == VOCODERS[i].ok, "a vocoder with %u at byte %zu", VOCODERS[i].value, VOCODERS[i].at);
+    }
+    printf("Japanese: the limits of a model file\n");
+}
+
+/* The published files, with as many heads as a head may be wide, and one too few */
+static void heads(void *yomi, size_t yomi_size, void *tts, size_t tts_size)
+{
+    static const struct { uint32_t heads; bool voice, reader; } CASES[] = {
+        { 0, false, false }, { 1, false, false }, { 2, true, true }, { 3, true, false }, { 4, true, true }, { 5, false, false } };
+    uint32_t *of_yomi = (uint32_t *)((file_head_t *)yomi + 1) + 4, *of_tts = &((config_t *)((file_head_t *)tts + 1))->heads;
+    CHECK(*of_yomi == 4 && *of_tts == 4, "%u and %u heads", *of_yomi, *of_tts);
+    for (int i = 0; i < 6; i++) {
+        chibi_yomi_t *y = NULL;
+        chibi_tts_t *t = NULL;
+        *of_yomi = *of_tts = CASES[i].heads;
+        chibi_err_t reader = chibi_yomi_open(&y, yomi, yomi_size, &s_port), voice = chibi_tts_open(&t, tts, tts_size, &s_port);
+        CHECK(reader == (CASES[i].reader ? CHIBI_OK : CHIBI_BAD_FILE), "the reader with %u heads: %d", CASES[i].heads, reader);
+        CHECK(voice == (CASES[i].voice ? CHIBI_OK : CHIBI_BAD_FILE), "the voice with %u heads: %d", CASES[i].heads, voice);
+        chibi_yomi_close(y);
+        chibi_tts_close(t);
+    }
+    *of_yomi = *of_tts = 4;
+}
+
+/* A model file with other numbers in its head: it is refused, or what its buffers have room for. */
+static void odd_heads(const char *name, void *data, size_t size, int numbers, bool voice)
+{
+    uint32_t *head = (uint32_t *)((file_head_t *)data + 1);
+    int opened = 0, tried = 0;
+    for (int i = 0; i < numbers; i++) {
+        const uint32_t was = head[i];
+        const uint32_t values[] = { 0, 1, 2, 3, 4, 5, 8, 16, 128, 256, 512, 1024, 4096, was / 2, was * 2, was - 1, was + 1, 1u << 31, UINT32_MAX };
+        for (int k = 0; k < (int)(sizeof values / sizeof values[0]); k++) {
+            head[i] = values[k];
+            tried++;
+            if (voice) {
+                static const uint8_t IDS[] = { S_BOS, S_a, S_a, S_EOS }, PITCH[4] = { 0 };
+                chibi_tts_options_t options = CHIBI_TTS_DEFAULTS;
+                int16_t pcm[8 * CHIBI_TTS_HOP];
+                chibi_tts_t *t;
+                if (chibi_tts_open(&t, data, size, &s_port) == CHIBI_OK) {
+                    opened++;
+                    if (chibi_tts_begin(t, IDS, PITCH, 4, &options) > 0) {
+                        while (chibi_tts_step(t, pcm, 8) > 0) {
+                        }
+                    }
+                    chibi_tts_close(t);
+                }
+            } else {
+                chibi_yomi_t *y;
+                if (chibi_yomi_open(&y, data, size, &s_port) == CHIBI_OK) {
+                    opened++;
+                    read_japanese(y, "\xe3\x81\xaf\xe3\x81\x84\xe3\x80\x82");
+                    chibi_yomi_close(y);
+                }
+            }
+        }
+        head[i] = was;
+    }
+    printf("%s: %d heads of a model file, %d of them accepted\n", name, tried, opened);
+}
+
 static int japanese(const char *model, const char *voice)
 {
     sentences();
+    limits();
     size_t size;
     void *data = load(model, &size);
     chibi_yomi_t *y;
@@ -287,14 +386,18 @@ static int japanese(const char *model, const char *voice)
     /* A sentence may be cut in two if there is no memory for all of it. */
     run_out("Japanese", read_japanese, y, "Wi-Fi\xe3\x81\xaf\xe3\x80\x81""3kg\xe3\x80\x82\xe3\x81\x82\xef\xbc\x81", false);
     japanese_t both = { .reader = y };
-    void *voice_data = load(voice, &size);
-    CHECK(chibi_tts_open(&both.voice, voice_data, size, &s_port) == CHIBI_OK, "%s", voice);
+    size_t voice_size;
+    void *voice_data = load(voice, &voice_size);
+    CHECK(chibi_tts_open(&both.voice, voice_data, voice_size, &s_port) == CHIBI_OK, "%s", voice);
     run_out("Japanese with the voice", speak_japanese, &both, "\xe3\x81\xaf\xe3\x81\x84", false);
     bad_phonemes(NULL, both.voice);
     chibi_tts_close(both.voice);
+    heads(data, size, voice_data, voice_size);
+    odd_heads("The Japanese voice", voice_data, voice_size, 20, true);
     free(voice_data);
     odd_texts("Japanese", read_japanese, y, 150, 60);
     chibi_yomi_close(y);
+    odd_heads("Japanese", data, size, 12, false);
     free(data);
     return 0;
 }

@@ -90,7 +90,7 @@ static const void *table(reader_t *r, const char *name, int width, int rows, int
 
 static bool config_ok(const config_yomi_t *c)
 {
-    return c->d && c->d <= 512 && c->heads && c->heads <= NN_HEADS_MAX && c->d % (c->heads * 16) == 0 && c->emb &&
+    return c->d <= 512 && nn_shape_ok(c->d, c->heads) && c->emb &&
            c->emb <= c->d && c->ff && c->ff <= 2000 && c->accent_ff && c->accent_ff <= 2000 && c->k && c->k <= 8 &&
            c->layers <= LAYERS_MAX && c->slot_layers <= LAYERS_MAX && c->accent_layers <= LAYERS_MAX &&
            c->max_chars && c->max_chars * c->k <= 4096 && c->max_moras && c->max_moras <= 4096;

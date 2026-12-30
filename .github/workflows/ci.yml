@@ -140,3 +140,9 @@ jobs:
         if: steps.references.outputs.cache-hit == 'true'
         run: touch models/reference/yomi/extras.json
       - run: make check
+      - name: Nothing is read before it is set
+        env:
+          CLANG: /usr/bin/clang-18
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q clang-18 libclang-rt-18-dev
+          make check-memory SANITIZER=memory

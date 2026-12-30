@@ -19,6 +19,8 @@ typedef struct {
     const float *white, *phase_white;   /* instead of the generator's noise, or NULL */
 } vocoder_input_t;
 
+/* Whether its numbers suit the vocoder; vocoder_new() counts on it */
+bool vocoder_config_ok(const config_t *c);
 vocoder_t *vocoder_new(const config_t *c, const chibi_port_t *port);
 void vocoder_free(vocoder_t *v);
 void vocoder_begin(vocoder_t *v, const vocoder_input_t *in);

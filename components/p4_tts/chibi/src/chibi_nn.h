@@ -11,6 +11,7 @@
 
 #define NN_CHUNK 8              /* rows that go through a layer together */
 #define NN_HEADS_MAX 4
+#define NN_HEAD_MAX 128         /* a head's channels */
 #define ALIGN16(n) (((n) + 15) & ~15)
 
 /* ---- The file ---- */
@@ -56,6 +57,12 @@ typedef struct {
     scratch_t scratch[CHIBI_WORKERS];
     int64_t attention_us;
 } nn_t;
+
+/* Whether attention works with that many: for checking a model file */
+static inline bool nn_shape_ok(uint32_t channels, uint32_t heads)
+{
+    return channels && heads && heads <= NN_HEADS_MAX && channels % (heads * 16) == 0 && channels / heads <= NN_HEAD_MAX;
+}
 
 /* Buffers for matrices of up to `widest` inputs, and of up to `widest` outputs where a layer keeps them. Held only while
  * a network runs. False without memory; nn_end() in any case. */
