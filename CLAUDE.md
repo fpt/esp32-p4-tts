@@ -4,8 +4,8 @@ The ESP-IDF component `p4_tts` (`components/p4_tts`, `fpt/p4_tts` on the ESP Com
 English or Japanese TTS for the ESP32-P4, and German, Spanish, French or Italian from phonemes. README.md introduces it, the component's
 README.md is its manual.
 
-**Status (2026-12-29): English and Japanese work from whole texts or fragments, German, Spanish, French and Italian from
-phonemes, one language per build; 0.2.1 published.** A published version can't be changed: fixes need a new one.
+**Status (2026-12-30): English and Japanese work from whole texts or fragments, German, Spanish, French and Italian from
+phonemes, one language per build; 0.2.2 published.** A published version can't be changed: fixes need a new one.
 `docs/CONCEPT.md` is the user's design: follow it. Update this line and the Measurements table as steps land.
 
 ## Decisions
@@ -97,7 +97,7 @@ chibi's own app, `L2=256` for the other cache variant. Each has its own build di
 - `uv run tools/board.py <port> "<command>" ...` resets the board, runs console commands of
   `main/main.c` and exits 1 on failure. `leave <KB> [<MB>]` restarts with only that much internal RAM free,
   as in a larger application, and as if the chip had only so many MB of PSRAM. `load <percent>` takes that much of core 1,
-  as a display would, and `time <text>` measures a text silently.
+  as a display would, and `time <text>` measures a text silently. `erase` (part of `test`) speaks while flash is written.
 - One program at a time can use the port. The console runs at 921600 baud.
 - Don't change a pyserial port's timeout while data arrives: the CH34x driver drops bytes.
 - Models: `components/p4_tts/tools/models.py` pins revision and SHA-256, and must run from the package alone (`uv run`).
@@ -117,7 +117,8 @@ chibi's own app, `L2=256` for the other cache variant. Each has its own build di
   synthesis is slower than real time. `examples/speak/main/main.c` shows all of it.
 - Uses both cores, and allocates working buffers in internal RAM (up to 128 KB for one, sized to
   the largest free block).
-- The voice is copied to PSRAM. The text data is read in place from flash.
+- The voice and the text data are copied to PSRAM. **Never map flash to read it in place** (`model_store.h`): with XIP from PSRAM ESP-IDF
+  leaves the cache on while it erases, and a mapped read then stops the chip by watchdog (0.2.1, 3 of 3 runs of `erase`).
 - The 8-bit voice is faster than the 4-bit one on the P4.
 
 **Our chibi port** (`chibi/src`)
@@ -164,9 +165,8 @@ chibi's own app, `L2=256` for the other cache variant. Each has its own build di
 - **Internal RAM.** Leokani needs about 160 KB free at startup to stay faster than real time. At 96 KB it runs, but
   slower than real time (Measurements); at 80 KB it fails cleanly with `ESP_ERR_NO_MEM`. `CONFIG_P4_TTS_SRAM_KB` caps the
   largest buffer.
-- **Flash.** Reads above 16 MB work, but `esp_partition_mmap` there needs an experimental option
-  (`BOOTLOADER_CACHE_32BIT_ADDR_QUAD_FLASH`, untried), and Leokani's text data is read through mmap. `models.py` refuses
-  such a partition.
+- **Flash.** An erase takes 34 ms a sector, in which ESP-IDF keeps its core busy. With one every 100 ms on core 0 English runs at 0.82×,
+  with gaps of 1.0-1.4 s; without any pause between them at about 0.05×.
 - **CPU.** Display, wake word or Wi-Fi share the two cores with synthesis: a standalone benchmark is a best case.
 - **LP RAM.** When the main internal RAM runs out, `MALLOC_CAP_INTERNAL` returns LP RAM
   (0x50108000), where the P4's SIMD loads fault. `leokani_engine_init()` holds it while the engine
@@ -214,13 +214,13 @@ The slots take 58% of the reading. PSRAM: 16.3 MB idle (both models and a 12 s r
 English: "× real time" is the voice model alone. The text step normally adds 25-190 ms a sentence, but at
 96 KB it takes 0.3-1.9 s, probably because its buffers land in PSRAM.
 
-PSRAM: about 10.4 MB, including the 7.4 MB voice and a 10 s ring.
+PSRAM: about 10.4 MB, including the 7.4 MB voice and a 10 s ring; since 0.2.2 also the 4.2 MB of text data.
 
 **The runtime with one language** (`make bench`, L2 128 KB, text step included, chibi keeping 64 KB free):
 
 | | × real time | First audio | Internal RAM free before / after init / least | PSRAM held / at most |
 |---|---:|---:|---|---|
-| English | 1.27 | 0.14-0.75 s | 551 / 235 / 176 KB | 10.2 / 10.5 MB |
+| English | 1.27 | 0.14-0.75 s | 551 / 235 / 176 KB | 14.4 / 14.6 MB (0.2.2) |
 | Japanese | 1.41 | 0.9-2.4 s | 573 / 493 / 340 KB | 16.2 / 18.3 MB |
 | English, little RAM | 1.25 | 0.14-0.71 s | 162 / 68 / 11 KB | |
 | Japanese, little RAM | 1.33 | 1.1-2.5 s | 64 / 44 / 27 KB | |
@@ -245,7 +245,7 @@ Written at 40 characters a second (`bench stream`; Japanese, English 160 a secon
 | | English | Japanese |
 |---|---|---|
 | PSRAM at 200 MHz | 1.255× (250 MHz: 1.268×) | 1.382× (1.411×) |
-| 16 MB of PSRAM (`leave 1000 16`) | 1.268×, `test` passes, 6.0 MB still free | too little: the models leave 0.28 MB, a phrase takes 2.06. `init` checks it |
+| 16 MB of PSRAM (`leave 1000 16`) | 1.271×, `test` passes, 1.9 MB still free (0.2.2) | too little: the models leave 0.28 MB, a phrase takes 2.06. `init` checks it |
 | Before rev v3.0 (360 MHz, 200 MHz) | compiles; estimate 1.13× | compiles; estimate 1.24× |
 
 **Kitten TTS 2 Pico** (`make bench APP=de` and so on, 7 texts given as phonemes, L2 128 KB, 2026-12-26), idle and with `load 25`:

@@ -3,7 +3,7 @@
 nvs,        data, nvs,     0xa000,    0x5000
 phy_init,   data, phy,     0xf000,    0x1000
 factory,    app,  factory, 0x10000,   0x2F0000
-# English. lk_text is read in place, so it must lie in the first 16 MB.
+# English
 lk_text,    data, 0x41,    0x300000,  0x400000
 lk_7m,      data, 0x40,    0x700000,  0x780000
 # Japanese

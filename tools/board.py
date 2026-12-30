@@ -49,8 +49,8 @@ class Board:
         self.port.write(command.encode() + b"\n")
 
 
-def wait(board, dump):
-    """Prints the board's output up to the end of a command. False if it failed."""
+def wait(board, dump, end="@ok"):
+    """Prints the board's output up to the end of a command. False if it failed, or if the board started again meanwhile."""
     while True:
         line = board.line()
         if line.startswith("@pcm "):
@@ -67,8 +67,11 @@ def wait(board, dump):
             print(f"saved {dump}")
             continue
         print(line, flush=True)
-        if line in ("@ok", "@ready"):
+        if line == end:
             return True
+        if line == "@ready":
+            print("the board has restarted by itself")
+            return False
         if line.startswith("@error") or "Guru Meditation" in line or "abort() was called" in line:
             if not line.startswith("@error"):
                 time.sleep(0.2)     # the registers and the stack
@@ -89,13 +92,13 @@ def main():
         board = Board(port)
         while "Calling app_main" not in board.line():       # not an "@ready" from before the reset
             pass
-        ok = wait(board, None)
+        ok = wait(board, None, "@ready")
         for n, command in enumerate(sys.argv[2:]):
             if not ok:
                 break
             print(f"> {command}")
             board.send(command)
-            ok = wait(board, OUT / f"dump-{n}.wav")
+            ok = wait(board, OUT / f"dump-{n}.wav", "@ready" if command.split()[0] == "leave" else "@ok")
     sys.exit(not ok)
 
 

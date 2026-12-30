@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.2 (2026-12-30)
+
+- **English: writing or erasing flash while a text was spoken stopped the chip**, with `CONFIG_SPIRAM_XIP_FROM_PSRAM=y`, which this
+  manual recommends. Settings (NVS) and files do that at any time. The text data was read in place from flash, where ESP-IDF doesn't
+  hold back such reads with this option. It is now copied to PSRAM like the other models. **Update if you use English**
+- English takes 4.2 MB more PSRAM for it: 14.4 million bytes, 14.6 at most. With 16 MB of PSRAM about 2 MB are left for your application.
+  Loading takes 1.4 s instead of 1.1. The speed is the same
+- `lk_text` may lie anywhere in the flash, no longer only in the first 16 MB
+- The other languages had copies already and are unchanged. The API, options, partitions and models are those of 0.2.1
+
 ## 0.2.1 (2026-12-29)
 
 Fixes for odd texts. **Update if your texts come from outside, such as a language model's replies.**

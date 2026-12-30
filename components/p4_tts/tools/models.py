@@ -81,8 +81,6 @@ PARTITIONS = {
     "japanese": {"ch_tts": b"CHTP", "ch_yomi": b"CHYP"},
     **{language: {"kitten": b"KTTP"} for language in KITTEN_LANGUAGES},
 }
-MAPPED = "lk_text"                  # read in place, which works in the first 16 MB of the flash only
-MAPPED_LIMIT = 16 * 1024 * 1024
 
 
 def download(source, path, want, file):
@@ -182,8 +180,6 @@ def place(folder):
         offset, size = partitions[name]
         if len(contents) > size:
             sys.exit(f"partition {name} is too small: {size} bytes for {len(contents)}")
-        if name == MAPPED and offset + size > MAPPED_LIMIT:
-            sys.exit(f"partition {name} must lie in the first 16 MB of the flash: it is read in place")
         out.append((name, offset, contents))
     return out
 

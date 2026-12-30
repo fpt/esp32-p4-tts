@@ -17,7 +17,7 @@ German, Spanish, French and Italian work too ([Kitten TTS 2 Pico](https://huggin
 | PSRAM of the chip | 16 or 32 MB | **32 MB**: 16 MB is not enough |
 | ESP-IDF | v6.0.3, the only version tested | the same |
 | Flash for models | `lk_text` 4,158,116 bytes and `lk_7m` 7,406,356 | `ch_tts` 4,869,584 bytes and `ch_yomi` 10,824,720 |
-| PSRAM held / at most | 10.2 / 10.5 million bytes | 16.2 / 18.3 million bytes |
+| PSRAM held / at most | 14.4 / 14.6 million bytes | 16.2 / 18.3 million bytes |
 | Internal RAM that `p4_tts_init()` keeps | 317 KB if it can | 80 KB |
 | Internal RAM free at the lowest point while speaking, of 551-573 KB before | 177 KB | 340 KB |
 
@@ -53,7 +53,7 @@ ESP32-P4-WIFI6-Touch-LCD-4.3: rev v3.2, 400 MHz, 32 MB of PSRAM at 250 MHz, 32 M
 |---|---|---|
 | Rev v3.2, 400 MHz, 32 MB of PSRAM at 250 MHz | **tested**, 1.27× real time | **tested**, 1.41× |
 | The same with the PSRAM at 200 MHz | **tested**, 1.26× | **tested**, 1.38× |
-| 16 MB of PSRAM | works on the board above with the other 16 MB blocked, at the same speed; not tried on such a chip | **doesn't work**: `p4_tts_init()` returns `ESP_ERR_NO_MEM` |
+| 16 MB of PSRAM | works on the board above with the other 16 MB blocked, at the same speed, and leaves about 2 MB for your application; not tried on such a chip | **doesn't work**: `p4_tts_init()` returns `ESP_ERR_NO_MEM` |
 | Rev v3.0 and v3.1 | not tested; the same build as for v3.2 | the same |
 | Before rev v3.0 (v0.x, v1.x): 360 MHz, PSRAM at 200 MHz at most | **compiles, never run**. Estimate: 1.1× | **compiles, never run**. Estimate: 1.2× |
 | 16 MB of flash | not tested. The models fit, but the example's partition table and flash size need changing | not tested, and very tight |
@@ -79,13 +79,13 @@ If you try one of the untested ones, please [tell us](https://github.com/fpt/esp
 In your project:
 
 ```sh
-idf.py add-dependency "fpt/p4_tts^0.2.1"
+idf.py add-dependency "fpt/p4_tts^0.2.2"
 ```
 
 The first build then puts the component in `managed_components/fpt__p4_tts`. Or start from the example:
 
 ```sh
-idf.py create-project-from-example "fpt/p4_tts^0.2.1:hello_tts"
+idf.py create-project-from-example "fpt/p4_tts^0.2.2:hello_tts"
 ```
 
 To work with a copy of your own, put it in `components/p4_tts` of your project, **in a folder of that name**, since ESP-IDF
@@ -94,7 +94,7 @@ names the component after it. Or refer to it in `main/idf_component.yml`:
 ```yaml
 dependencies:
   fpt/p4_tts:
-    version: "^0.2.1"
+    version: "^0.2.2"
     override_path: "/path/to/p4_tts"
 ```
 
@@ -122,7 +122,7 @@ names.
 **Partitions:** the models of your language, by these names. The offsets are up to you.
 
 ```
-# English. lk_text must lie in the first 16 MB of the flash, because it is read in place.
+# English
 lk_text,  data, 0x41, , 0x400000
 lk_7m,    data, 0x40, , 0x780000
 # Japanese
@@ -185,6 +185,8 @@ keep that out of your repository. Only the first run needs the network, the boar
 
 - Only `init` and `deinit` block. Call all functions from one task.
 - Read faster than you play, as an I2S driver that blocks does by itself. 10 s of speech are buffered in PSRAM.
+- Your application may write flash (NVS, files) while a text is spoken. ESP-IDF keeps a core busy while it erases, about 35 ms a sector,
+  so many erases in a row slow speech down and can cause gaps.
 - `p4_tts_append()` returns false when 16 KB of text are waiting: give the same fragment again later.
 - A sentence is spoken when more text follows it, or 0.3 s later. It isn't cut at "Dr." or in "3.5".
 - A failed `init` can be told apart: `ESP_ERR_NOT_FOUND` (no partition or no model in it), `ESP_ERR_INVALID_CRC`,

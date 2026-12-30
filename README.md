@@ -39,18 +39,18 @@ You need an ESP32-P4 (tested: rev v3.2 with 32 MB of PSRAM and flash), [ESP-IDF 
 and [uv](https://docs.astral.sh/uv/). The example plays through the speaker of a Waveshare
 ESP32-P4-WIFI6-Touch-LCD-4.3; for another board, replace its `components/speaker`.
 
-**Other P4 chips:** Japanese needs 32 MB of PSRAM, English should do with 16 MB. Chips before rev v3.0 (360 MHz) need other
+**Other P4 chips:** Japanese needs 32 MB of PSRAM, English should do with 16 MB, but leaves only about 2 MB of it. Chips before rev v3.0 (360 MHz) need other
 settings, and nobody has run it on one yet. See [Tested hardware](components/p4_tts/README.md#tested-hardware).
 
 ```sh
-idf.py create-project-from-example "fpt/p4_tts^0.2.1:hello_tts"
+idf.py create-project-from-example "fpt/p4_tts^0.2.2:hello_tts"
 cd hello_tts
 idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.english" build     # or japanese, german, spanish, french, italian
 uv run managed_components/fpt__p4_tts/tools/models.py flash --port PORT      # downloads the models, once
 idf.py -p PORT flash monitor
 ```
 
-In your own project: `idf.py add-dependency "fpt/p4_tts^0.2.1"`, then see the
+In your own project: `idf.py add-dependency "fpt/p4_tts^0.2.2"`, then see the
 [component's README](components/p4_tts/README.md) for partitions, settings and API.
 
 ## Measured
@@ -64,7 +64,7 @@ nothing else running. 7 English texts of 2-9 s and 9 Japanese ones, 88 s of spee
 | Speed of the voice model alone | 1.30× | 1.71× |
 | First audio after `p4_tts_start()` | 0.15-0.75 s | 0.9-2.4 s |
 | Flash for the models | 11.6 MB | 15.7 MB |
-| PSRAM, at most | 10.5 MB | 18.3 MB |
+| PSRAM, at most | 14.6 MB | 18.3 MB |
 | Internal RAM free before start: needed | about 160 KB | about 64 KB |
 
 (MB are million bytes here.) The whole example is an app of 0.34 MB.
