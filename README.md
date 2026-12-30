@@ -43,14 +43,14 @@ ESP32-P4-WIFI6-Touch-LCD-4.3; for another board, replace its `components/speaker
 settings, and nobody has run it on one yet. See [Tested hardware](components/p4_tts/README.md#tested-hardware).
 
 ```sh
-idf.py create-project-from-example "fpt/p4_tts^0.2.0:hello_tts"
+idf.py create-project-from-example "fpt/p4_tts^0.2.1:hello_tts"
 cd hello_tts
 idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.english" build     # or japanese, german, spanish, french, italian
 uv run managed_components/fpt__p4_tts/tools/models.py flash --port PORT      # downloads the models, once
 idf.py -p PORT flash monitor
 ```
 
-In your own project: `idf.py add-dependency "fpt/p4_tts^0.2.0"`, then see the
+In your own project: `idf.py add-dependency "fpt/p4_tts^0.2.1"`, then see the
 [component's README](components/p4_tts/README.md) for partitions, settings and API.
 
 ## Measured
@@ -89,7 +89,7 @@ not measured that.
 This component would not exist without the people who made the models small enough and gave them away:
 
 - **[Leokani](https://github.com/Milliwatt-Labs/leokani-esp-idf)** by Milliwatt Labs is the English engine, used
-  unchanged: its voice, its text front end, its ESP32-P4 code, and the audio buffer both languages use.
+  as it is but for fixes in how it handles memory: its voice, its text front end, its ESP32-P4 code, and the audio buffer both languages use.
 - **[chibi-tts](https://github.com/simulacra-inc/chibi-tts), [chibi-yomi](https://github.com/simulacra-inc/chibi-yomi) and
   [chibi-runtime](https://github.com/simulacra-inc/chibi-runtime)** by nyosegawa (Sakasegawa) are the Japanese voice,
   the Japanese reader, and the Rust runtime that `components/p4_tts/chibi` is a C port of

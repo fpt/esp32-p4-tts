@@ -1,0 +1,66 @@
+# Searches for texts that break what turns text into phonemes (tests/fuzz.py): some minutes for a change, an hour every night. What it
+# has learned is kept in the cache. An input that failed is an artifact of the run.
+name: Fuzzing
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 18 * * *"
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: Seconds for each target
+        default: "600"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzz-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  fuzz:
+    name: ${{ matrix.target }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [english, japanese, japanese-rules, kitten]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Clang with libFuzzer
+        run: sudo apt-get update -q && sudo apt-get install -y -q clang-18 libclang-rt-18-dev
+      - name: Models
+        uses: actions/cache@v6
+        with:
+          path: |
+            models/chibi-yomi*
+            models/leokani-text.bin
+            models/kitten-*
+          key: fuzz-models-${{ matrix.target }}-${{ hashFiles('components/p4_tts/tools/*') }}
+      - name: What earlier runs learned
+        uses: actions/cache@v6
+        with:
+          path: models/fuzz
+          key: fuzz-${{ matrix.target }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: fuzz-${{ matrix.target }}-
+      - name: Fuzz
+        env:
+          CLANG: /usr/bin/clang-18
+          TARGET: ${{ matrix.target }}
+          SECONDS_EACH: ${{ github.event_name == 'schedule' && '3600' || inputs.seconds || '120' }}
+        run: uv run tests/fuzz.py "$TARGET" --seconds "$SECONDS_EACH"
+      - name: Keep the input that failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-failures-${{ matrix.target }}
+          path: fuzz-failures
+          if-no-files-found: ignore

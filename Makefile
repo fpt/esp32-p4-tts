@@ -31,7 +31,7 @@ IDF_PY = $(ACTIVATE) && idf.py -C $(APP_DIR) -B $(BUILD) -DSDKCONFIG=$(CURDIR)/$
 	-DSDKCONFIG_DEFAULTS="$(subst $(space),;,$(strip $(addprefix $(CURDIR)/,$(DEFAULTS))))"
 BOARD = uv run tools/board.py $(PORT)
 
-.PHONY: help build flash models bench say stream dump test check check-kitten pack clean port
+.PHONY: help build flash models bench say stream dump test check check-memory check-kitten pack clean port
 
 help: ## List the targets
 	@awk -F ':.*## ' '/^[a-z0-9-]+:.*## / { printf "  %-12s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -73,7 +73,23 @@ endif
 check: ## Compare the engines with their references on this computer, and test the scheduler
 	uv run tools/chibi_reference.py
 	@$(MAKE) --no-print-directory -j5 $(CHECKS)
+	@$(MAKE) --no-print-directory check-memory
 	@$(MAKE) --no-print-directory check-kitten
+
+FUZZ := $(addprefix fuzz-,english japanese japanese-rules kitten)
+.PHONY: fuzz $(FUZZ)
+SECONDS_EACH ?= 60
+fuzz: ## Search for texts that break the engines (SECONDS_EACH=60); needs clang with libFuzzer
+	@$(MAKE) --no-print-directory -j4 $(FUZZ)
+$(FUZZ): fuzz-%:
+	uv run tests/fuzz.py $* --seconds $(SECONDS_EACH)
+
+MEMORY := $(addprefix check-memory-,english japanese german)
+.PHONY: $(MEMORY)
+check-memory: ## Give the engines odd texts and too little memory, with the address sanitizer
+	@$(MAKE) --no-print-directory -j3 $(MEMORY)
+$(MEMORY): check-memory-%:
+	uv run tests/check_memory.py $*
 
 # Each language's check uses all cores by itself.
 check-kitten: ## Compare the engine of the other four languages with the float model

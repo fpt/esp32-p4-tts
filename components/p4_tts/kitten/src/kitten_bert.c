@@ -141,10 +141,11 @@ static bool embed(const kitten_tts_t *t, const uint8_t *ids, int n, float scale,
     const float *gamma = kt_floats(t, "bert.embeddings.", "LayerNorm.weight");
     const float *beta = kt_floats(t, "bert.embeddings.", "LayerNorm.bias");
     matrix_t input = kt_matrix(t, "bert.input", "");
-    float *e = t->port.alloc(n * (E + BERT_WIDTH) * sizeof *e, false), *y = e + n * E;
+    float *e = t->port.alloc(n * (E + BERT_WIDTH) * sizeof *e, false);
     if (!e) {
         return false;
     }
+    float *y = e + n * E;
     for (int i = 0; i < n; i++) {
         float *row = e + i * E, mean = 0, square = 0;
         for (int j = 0; j < E; j++) {

@@ -4,16 +4,16 @@ The ESP-IDF component `p4_tts` (`components/p4_tts`, `fpt/p4_tts` on the ESP Com
 English or Japanese TTS for the ESP32-P4, and German, Spanish, French or Italian from phonemes. README.md introduces it, the component's
 README.md is its manual.
 
-**Status (2026-12-26): English and Japanese work from whole texts or fragments, German, Spanish, French and Italian from
-phonemes, one language per build; 0.2.0 published.** A published version can't be changed: fixes need a new one.
+**Status (2026-12-29): English and Japanese work from whole texts or fragments, German, Spanish, French and Italian from
+phonemes, one language per build; 0.2.1 published.** A published version can't be changed: fixes need a new one.
 `docs/CONCEPT.md` is the user's design: follow it. Update this line and the Measurements table as steps land.
 
 ## Decisions
 
 - **The component stands alone.** Nothing in this repository may depend on a product or project that uses it, or mention
   one, except to credit code. It knows no codec, display, network or application.
-- **One package.** The Registry takes no Git or local dependencies, so Leokani 1.1.1 is included unchanged in
-  `third_party/leokani` (`UPSTREAM.md` there: revision, how to update). No models in the package.
+- **One package.** The Registry takes no Git or local dependencies, so Leokani 1.1.1 is included in
+  `third_party/leokani`, with memory fixes (`UPSTREAM.md` there: revision, changes, how to update). No models in the package.
 - **Language:** the Kconfig choice `P4_TTS_LANGUAGE` is the only place it is set. `CMakeLists.txt` builds that engine,
   `P4_TTS_ENGINE` names it, and `tools/models.py` reads it (and the partition table) from the build directory.
 - The component sets its own `-O2`/`-O3`, so that a debug build of an application still speaks in time.
@@ -21,7 +21,7 @@ phonemes, one language per build; 0.2.0 published.** A published version can't b
   true. Leokani stays MIT, the models have their own terms.
 - **Two engines, one API.** Leokani is English only and chibi is Japanese only. (`leokani-g2p` is
   just the English text front end; the voice is `leokani-tts`.)
-- **English: use `Milliwatt-Labs/leokani-esp-idf` as it is.** Don't rewrite it. The 7M 8-bit voice: no public
+- **English: use `Milliwatt-Labs/leokani-esp-idf` as it is.** Don't rewrite it, only fix bugs that texts can trigger. The 7M 8-bit voice: no public
   engine loads the 4.5M one (`missing tensor: a.dec0.fcg.w`).
 - **Models live in flash partitions for now**, written over USB serial. The user will add microSD:
   only `model_store.c` should have to change.
@@ -84,6 +84,12 @@ chibi's own app, `L2=256` for the other cache variant. Each has its own build di
 - `make check` compares `chibi/` with PyTorch's stages on the host (`tools/chibi_reference.py`
   makes them), feeds the reader odd texts and plays the scheduler with a fake clock, all at once. Run it after every change to them,
   and `make test APP=chibi` on the board after one to a kernel.
+- `make check-memory` (part of `check`) runs odd texts through all engines with the address sanitizer, and lets each allocation fail in turn.
+  Texts come from outside: nothing in one may lead out of a buffer.
+- `make fuzz` (`tests/fuzz.py`, `fuzz.c`) searches for such texts with libFuzzer; `.github/workflows/fuzz.yml` does so for 2 minutes a change
+  and an hour a night. Put an input that failed into `tests/fuzz_inputs/<target>/` with its fix. After changing `fuzz.c`, see that it still
+  finds the bugs of 0.2.0 (put its `lk_text.c` and `chibi_text.c` back, and take U+1680 and the many marks out of `SEEDS` and `PIECES`): at
+  first it was green and found neither. `lk_text.c` is compiled with an allocation each instead of its arena (`sanitized.py`), else the sanitizer sees little.
 - `make check-kitten` (part of `check`) compares `kitten/` with `kitten_float.py` on 15 sentences a language that the converter hasn't seen,
   and the text part with eSpeak's and the published code's results in `tests/kitten_text.json`. The converter runs again when its files change.
 - `de`, `es`, `fr` and `it` have another partition table than `en` and `ja`: changing between the two groups needs `make flash models`.

@@ -15,3 +15,4 @@ __pycache__/
 dist/
 # The ESP-IDF Installation Manager writes it, with local paths
 eim_config.toml
+fuzz-failures/
