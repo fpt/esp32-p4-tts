@@ -28,10 +28,10 @@ static int s_pcm_max;
 
 static esp_err_t load(void)
 {
-    ESP_RETURN_ON_ERROR(model_load("lk_text", "LKT1", false, &s_text_blob), TAG, "text data");
+    ESP_RETURN_ON_ERROR(model_load("lk_text", "LKT1", &s_text_blob), TAG, "text data");
     ESP_RETURN_ON_FALSE(lk_text_open(&s_text, s_text_blob.data, s_text_blob.len) == 0, ESP_ERR_INVALID_VERSION, TAG,
                         "text data not understood");
-    ESP_RETURN_ON_ERROR(model_load("lk_7m", "LKP1", true, &s_voice_blob), TAG, "voice");
+    ESP_RETURN_ON_ERROR(model_load("lk_7m", "LKP1", &s_voice_blob), TAG, "voice");
     char why[120] = "";
     ESP_RETURN_ON_FALSE(lk_model_open(&s_model, s_voice_blob.data, s_voice_blob.len, why, sizeof why) == 0,
                         ESP_ERR_INVALID_VERSION, TAG, "voice: %s", why);

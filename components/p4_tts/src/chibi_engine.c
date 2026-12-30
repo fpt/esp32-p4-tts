@@ -109,8 +109,8 @@ static esp_err_t init(void)
         ESP_LOGE(TAG, "SIMD self-test: %d wrong, using plain C", bad);
     }
     chibi_port_esp_set_simd(bad == 0);
-    ESP_RETURN_ON_ERROR(model_load("ch_yomi", "CHYP", true, &s_reader_blob), TAG, "reader");
-    ESP_RETURN_ON_ERROR(model_load("ch_tts", "CHTP", true, &s_voice_blob), TAG, "voice");
+    ESP_RETURN_ON_ERROR(model_load("ch_yomi", "CHYP", &s_reader_blob), TAG, "reader");
+    ESP_RETURN_ON_ERROR(model_load("ch_tts", "CHTP", &s_voice_blob), TAG, "voice");
     chibi_err_t err = chibi_yomi_open(&s_reader, s_reader_blob.data, s_reader_blob.len, &s_port);
     ESP_RETURN_ON_FALSE(err == CHIBI_OK, ESP_FAIL, TAG, "reader: %d", err);
     err = chibi_tts_open(&s_voice, s_voice_blob.data, s_voice_blob.len, &s_port);

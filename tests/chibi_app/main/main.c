@@ -289,8 +289,8 @@ static esp_err_t start(void)
     /* First: its DMA buffers need internal RAM, the engine can do without. */
     ESP_RETURN_ON_ERROR(speaker_init(VOLUME), TAG, "speaker");
     ESP_RETURN_ON_ERROR(chibi_port_esp_init(PRIORITY), TAG, "worker");
-    ESP_RETURN_ON_ERROR(model_load("ch_tts", "CHTP", true, &voice), TAG, "voice");
-    ESP_RETURN_ON_ERROR(model_load("ch_yomi", "CHYP", true, &reader), TAG, "reader");
+    ESP_RETURN_ON_ERROR(model_load("ch_tts", "CHTP", &voice), TAG, "voice");
+    ESP_RETURN_ON_ERROR(model_load("ch_yomi", "CHYP", &reader), TAG, "reader");
     console_print_memory();
     chibi_err_t err = chibi_tts_open(&s_tts, voice.data, voice.len, chibi_port_esp());
     ESP_RETURN_ON_FALSE(err == CHIBI_OK, ESP_FAIL, TAG, "chibi_tts_open: %d", err);

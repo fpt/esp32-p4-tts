@@ -99,7 +99,7 @@ static esp_err_t init(void)
     }
     chibi_port_esp_set_simd(bad == 0);
     kitten_set_simd(mine == 0);
-    ESP_RETURN_ON_ERROR(model_load("kitten", "KTTP", true, &s_blob), TAG, "voice");
+    ESP_RETURN_ON_ERROR(model_load("kitten", "KTTP", &s_blob), TAG, "voice");
     chibi_err_t err = kitten_tts_open(&s_voice, s_blob.data, s_blob.len, &s_port);
     ESP_RETURN_ON_FALSE(err == CHIBI_OK, ESP_FAIL, TAG, "voice: %d", err);
     s_pcm = heap_caps_malloc(KITTEN_STEP * sizeof *s_pcm, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);

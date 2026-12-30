@@ -6,6 +6,7 @@
 #include "console.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp_partition.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -312,9 +313,69 @@ static bool test_odd_texts(void)
     return speak(SHORT, DRAIN);
 }
 
+/* Applications write flash whenever they like (settings, files), also while a text is spoken or a model loaded. The NVS partition, which
+ * this app doesn't use, is written and erased over and over. Versions before 0.2.2 stopped the chip here in English. */
+static volatile bool s_erasing;
+static volatile int s_erased;       /* sectors; -1 on an error */
+static volatile TaskHandle_t s_eraser;
+
+static void erase_task(void *unused)
+{
+    enum { SECTOR = 4096 };
+    const esp_partition_t *part = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_NVS, NULL);
+    uint8_t bytes[256] = { 0 };
+    while (s_erasing && s_erased >= 0) {
+        size_t at = part ? s_erased % (part->size / SECTOR) * SECTOR : 0;
+        bool ok = part && esp_partition_write(part, at, bytes, sizeof bytes) == ESP_OK &&
+                  esp_partition_erase_range(part, at, SECTOR) == ESP_OK;
+        s_erased = ok ? s_erased + 1 : -1;
+        /* An erase takes 34 ms, in which ESP-IDF keeps the core busy: without a pause this task would leave speech nothing of core 0.
+         * No pause is longer than the text of a sentence takes, so that some of it is read during an erase. */
+        vTaskDelay(pdMS_TO_TICKS(66));
+    }
+    s_eraser = NULL;
+    vTaskDelete(NULL);
+}
+
+static bool test_erasing(void)
+{
+    p4_tts_stats_t whole, again;
+    if (!speak(LONG, DRAIN)) {
+        return false;
+    }
+    p4_tts_stats(&whole);
+    print_stats(LONG, DRAIN);
+    s_erasing = true;
+    s_erased = 0;
+    TaskHandle_t task;
+    if (xTaskCreatePinnedToCore(erase_task, "erase", 4096, NULL, 5, &task, 0) != pdPASS) {
+        return false;
+    }
+    s_eraser = task;
+    bool ok = true;
+    for (int i = 0; i < 2 && ok; i++) {
+        if (i == 1) {
+            int64_t t = esp_timer_get_time();
+            p4_tts_deinit();
+            ok = p4_tts_init(P4_TTS_ENGINE) == ESP_OK;
+            printf("loaded in %d ms while flash is erased\n", (int)((esp_timer_get_time() - t) / 1000));
+        }
+        ok = ok && speak(LONG, DRAIN);
+        p4_tts_stats(&again);
+        print_stats(LONG, DRAIN);
+        ok = ok && again.audio_ms == whole.audio_ms;
+    }
+    s_erasing = false;
+    while (s_eraser) {
+        vTaskDelay(1);
+    }
+    printf("%d sectors erased meanwhile\n", s_erased);
+    return ok && s_erased > 0;
+}
+
 static bool test_requests(void)
 {
-    return test_odd_texts() && test_replacing() && test_streaming() && test_unloading();
+    return test_odd_texts() && test_replacing() && test_streaming() && test_unloading() && test_erasing();
 }
 
 static bool run(char *line)
@@ -366,7 +427,10 @@ static bool run(char *line)
     if (strcmp(line, "test") == 0) {
         return test_requests();
     }
-    printf("say <text> | time <text> | load <percent> | stream <text> | bench [stream] [play] | dump <text> | volume <0-100> | leave <KB> [<MB of PSRAM>] | mem | test\n");
+    if (strcmp(line, "erase") == 0) {
+        return test_erasing();
+    }
+    printf("say <text> | time <text> | load <percent> | stream <text> | bench [stream] [play] | dump <text> | volume <0-100> | leave <KB> [<MB of PSRAM>] | mem | erase | test\n");
     return false;
 }
 
