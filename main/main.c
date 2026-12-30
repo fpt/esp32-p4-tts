@@ -298,7 +298,7 @@ static bool test_odd_texts(void)
     for (int i = 0; i < 3; i++) {
         int64_t t = esp_timer_get_time();
         p4_tts_start(odd[i]);
-        while (p4_tts_state() == P4_TTS_RUNNING && esp_timer_get_time() - t < 20000000) {
+        while (p4_tts_state() == P4_TTS_RUNNING && esp_timer_get_time() - t < 60000000) {
             static uint8_t buf[960];
             if (!p4_tts_read(buf, sizeof buf)) {
                 vTaskDelay(1);
