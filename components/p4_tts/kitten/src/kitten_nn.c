@@ -392,6 +392,9 @@ chibi_err_t kt_text(const kitten_tts_t *t, const uint8_t *ids, int n, float *tex
         matrix_t conv = kt_matrix(t, i ? "text.cnn.1.0" : "text.cnn.0.0", "");
         const char *norm = i ? "text.cnn.1.1" : "text.cnn.0.1";
         ok = convolve(t, &conv, x, n, HIDDEN, text);
+        if (!ok) {
+            break;                      /* `text` is unset */
+        }
         layer_norm(text, n, HIDDEN, kt_floats(t, norm, ".gamma"), kt_floats(t, norm, ".beta"));
         leaky(text, n * HIDDEN);
         memcpy(x, text, n * HIDDEN * sizeof *x);

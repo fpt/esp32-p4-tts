@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.3 (2027-01-02)
+
+Fixes for cases that the published models and enough memory don't reach. The speech, speed, API, options, partitions and models are
+those of 0.2.2.
+
+- English: if memory ran out at one point while a word with several pronunciations was read, a variable was used that nothing had
+  set. The request now fails cleanly
+- Japanese: a model file whose attention heads are wider than 128 channels is refused with an error. It would have been written beyond a
+  buffer. The same for vocoder sizes that don't fit. The published voices and reader have 48 and 64
+- German, Spanish, French and Italian: without memory for one step, values that nothing had set were still calculated with before the
+  request failed. They were never used
+
 ## 0.2.2 (2026-12-30)
 
 - **English: writing or erasing flash while a text was spoken stopped the chip**, with `CONFIG_SPIRAM_XIP_FROM_PSRAM=y`, which this

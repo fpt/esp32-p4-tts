@@ -23,13 +23,14 @@ concurrency:
 
 jobs:
   fuzz:
-    name: ${{ matrix.target }}
+    name: ${{ matrix.target }} (${{ matrix.sanitizer }})
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         target: [english, japanese, japanese-rules, kitten]
+        sanitizer: [address, memory]        # memory: what is read before anything has set it
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -49,18 +50,19 @@ jobs:
         uses: actions/cache@v6
         with:
           path: models/fuzz
-          key: fuzz-${{ matrix.target }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: fuzz-${{ matrix.target }}-
+          key: learned-${{ matrix.target }}.${{ matrix.sanitizer }}.${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: learned-${{ matrix.target }}.${{ matrix.sanitizer }}.
       - name: Fuzz
         env:
           CLANG: /usr/bin/clang-18
           TARGET: ${{ matrix.target }}
+          SANITIZER: ${{ matrix.sanitizer }}
           SECONDS_EACH: ${{ github.event_name == 'schedule' && '3600' || inputs.seconds || '120' }}
-        run: uv run tests/fuzz.py "$TARGET" --seconds "$SECONDS_EACH"
+        run: uv run tests/fuzz.py "$TARGET" --seconds "$SECONDS_EACH" --sanitizer "$SANITIZER"
       - name: Keep the input that failed
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: fuzz-failures-${{ matrix.target }}
+          name: fuzz-failures-${{ matrix.target }}-${{ matrix.sanitizer }}
           path: fuzz-failures
           if-no-files-found: ignore

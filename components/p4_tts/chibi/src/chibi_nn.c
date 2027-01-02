@@ -7,7 +7,6 @@
 #include "chibi_math.h"
 
 #define TILE 64                 /* keys a chunk of queries goes over at a time: 6-8 KB, for the L1 cache */
-#define HEAD_MAX 128            /* a head's channels */
 
 const void *nn_find(reader_t *r, const char *name, int kind, int rows, int columns, const file_tensor_t **entry)
 {
@@ -196,7 +195,7 @@ static void put_keys_values(job_t *l, int row, float *kv)
     int channels = l->nn->channels, heads = l->nn->heads, width = channels / heads;
     for (int h = 0; h < heads; h++) {
         int at = h * l->m + row;
-        int16_t line[HEAD_MAX];
+        int16_t line[NN_HEAD_MAX];
         if (l->rotary) {
             rotate(l->rotary, row, kv + h * width, width);
         }

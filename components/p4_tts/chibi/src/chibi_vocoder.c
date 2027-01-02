@@ -364,14 +364,17 @@ static void voiced_pair(vocoder_t *v, float *out)
     filter_pair(v, &v->voiced, v->pulses, out, harmonic_cepstrum, v->in.phase_depth > 0 ? v->field : NULL);
 }
 
+bool vocoder_config_ok(const config_t *c)
+{
+    /* The streaming relies on hops of a quarter window and on whole frames of samples a pair or two of them. */
+    return c->hop == CHIBI_TTS_HOP && c->synth_hop == c->hop / 2 && c->synth_fft == c->synth_hop * 4 &&
+           c->noise_hop == c->hop / 4 && c->noise_fft == c->noise_hop * 4 && c->phase_smooth <= (SMOOTH_MAX - 1) / 2 &&
+           c->cep_causal <= c->synth_fft / 2 && c->cep_anti <= c->synth_fft / 2 && c->noise_cep <= c->noise_fft;
+}
+
 vocoder_t *vocoder_new(const config_t *c, const chibi_port_t *port)
 {
     int size = c->synth_fft, bins = size / 2 + 1, width = 2 * c->phase_smooth + 1;
-    /* The streaming relies on hops of a quarter window and on whole frames of samples a pair or two of them. */
-    if (width > SMOOTH_MAX || c->synth_hop * 4 != c->synth_fft || c->noise_hop * 4 != c->noise_fft ||
-        c->synth_hop * 2 != c->hop || c->noise_hop * 4 != c->hop || c->hop != CHIBI_TTS_HOP) {
-        return NULL;
-    }
     vocoder_t *v = port->alloc(sizeof *v, true);
     if (!v) {
         return NULL;

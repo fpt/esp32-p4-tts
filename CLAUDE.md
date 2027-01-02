@@ -4,8 +4,8 @@ The ESP-IDF component `p4_tts` (`components/p4_tts`, `fpt/p4_tts` on the ESP Com
 English or Japanese TTS for the ESP32-P4, and German, Spanish, French or Italian from phonemes. README.md introduces it, the component's
 README.md is its manual.
 
-**Status (2026-12-30): English and Japanese work from whole texts or fragments, German, Spanish, French and Italian from
-phonemes, one language per build; 0.2.2 published.** A published version can't be changed: fixes need a new one.
+**Status (2027-01-02): English and Japanese work from whole texts or fragments, German, Spanish, French and Italian from
+phonemes, one language per build; 0.2.2 published, 0.2.3 tested and ready.** A published version can't be changed: fixes need a new one.
 `docs/CONCEPT.md` is the user's design: follow it. Update this line and the Measurements table as steps land.
 
 ## Decisions
@@ -85,7 +85,11 @@ chibi's own app, `L2=256` for the other cache variant. Each has its own build di
   makes them), feeds the reader odd texts and plays the scheduler with a fake clock, all at once. Run it after every change to them,
   and `make test APP=chibi` on the board after one to a kernel.
 - `make check-memory` (part of `check`) runs odd texts through all engines with the address sanitizer, and lets each allocation fail in turn.
-  Texts come from outside: nothing in one may lead out of a buffer.
+  Texts come from outside: nothing in one may lead out of a buffer. It also changes the numbers in the head of the Japanese model files, and
+  has a table of what their checks must take and refuse.
+- **`SANITIZER=memory`** (`check-memory`, `fuzz`; on Linux only, CI runs both) finds what is read before anything has set it, which the address
+  sanitizer doesn't. With the latter `us_cat()` reports such strings (`sanitized.py`). 0.2.2 read one in `piece()` when the second look-up of a
+  word's alternates had no memory: missed because no test text used a later alternate. "to abs or not" and "a am man" do.
 - `make fuzz` (`tests/fuzz.py`, `fuzz.c`) searches for such texts with libFuzzer; `.github/workflows/fuzz.yml` does so for 2 minutes a change
   and an hour a night. Put an input that failed into `tests/fuzz_inputs/<target>/` with its fix. After changing `fuzz.c`, see that it still
   finds the bugs of 0.2.0 (put its `lk_text.c` and `chibi_text.c` back, and take U+1680 and the many marks out of `SEEDS` and `PIECES`): at
@@ -103,7 +107,7 @@ chibi's own app, `L2=256` for the other cache variant. Each has its own build di
 - Models: `components/p4_tts/tools/models.py` pins revision and SHA-256, and must run from the package alone (`uv run`).
   Partitions that already match are skipped.
 - **CI** (`.github/workflows/ci.yml`, every push and pull request): the package, the example built from it in English, Japanese and German for
-  chips from v3.0 on and before, the development apps, `make check` on Linux. No board: speed and audio are tested here.
+  chips from v3.0 on and before, the development apps, `make check` and the memory sanitizer on Linux. No board: speed and audio are tested here.
 - **Releases:** the skill `.claude/skills/release`. A pushed tag `v<version>` publishes (`release.yml`), without a token: the
   Registry trusts the GitHub environment `registry`. The version stands in several files: `tools/check_version.py`.
 - `sdkconfig.defaults` here and in `hello_tts` should agree, but for the console.

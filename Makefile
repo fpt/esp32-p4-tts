@@ -79,17 +79,18 @@ check: ## Compare the engines with their references on this computer, and test t
 FUZZ := $(addprefix fuzz-,english japanese japanese-rules kitten)
 .PHONY: fuzz $(FUZZ)
 SECONDS_EACH ?= 60
-fuzz: ## Search for texts that break the engines (SECONDS_EACH=60); needs clang with libFuzzer
+SANITIZER ?= address
+fuzz: ## Search for texts that break the engines (SECONDS_EACH=60, on Linux also SANITIZER=memory); needs clang with libFuzzer
 	@$(MAKE) --no-print-directory -j4 $(FUZZ)
 $(FUZZ): fuzz-%:
-	uv run tests/fuzz.py $* --seconds $(SECONDS_EACH)
+	uv run tests/fuzz.py $* --seconds $(SECONDS_EACH) --sanitizer $(SANITIZER)
 
 MEMORY := $(addprefix check-memory-,english japanese german)
 .PHONY: $(MEMORY)
-check-memory: ## Give the engines odd texts and too little memory, with the address sanitizer
+check-memory: ## Give the engines odd texts, files and too little memory, with the address sanitizer (on Linux with clang also SANITIZER=memory)
 	@$(MAKE) --no-print-directory -j3 $(MEMORY)
 $(MEMORY): check-memory-%:
-	uv run tests/check_memory.py $*
+	uv run tests/check_memory.py $* $(SANITIZER)
 
 # Each language's check uses all cores by itself.
 check-kitten: ## Compare the engine of the other four languages with the float model

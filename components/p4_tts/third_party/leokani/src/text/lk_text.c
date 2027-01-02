@@ -1534,13 +1534,16 @@ static int piece(lk_text *t, const uint32_t *pc, int pn)
         us var[NVAR];
         nvar[i] = (uint8_t)variants(t, &words[i], var);
     }
+    if (t->oom) /* p4_tts: features() may have left F unset */
+        return 0;
     if (!context(t, F, n, nvar, best, join))
         return 0;
     for (int i = 0; i < n; i++) {
         us var[NVAR];
         int nv = variants(t, &words[i], var);
-        (void)nv;
         int slot = best[i] / NEDGE, e = best[i] % NEDGE;
+        if (t->oom || slot - NSTRESS >= nv) /* p4_tts: without memory there are fewer than the first time, and var[] is unset */
+            return 0;
         us c;
         if (slot < NSTRESS)
             stress_op(t, &bases[i], slot, &c);
